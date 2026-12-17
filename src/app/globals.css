@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sunrise: linear-gradient(165deg, #FFAC00, #F66709 65%, #DA4008);
+  --action: linear-gradient(115deg, #E65A0B, #BB330B);
+  --heading: #123955;
+  --body: #735744;
+  --link: #AF400E;
+  --surface: #FFF8EE;
+  --highlight: linear-gradient(120deg, #FFF2CD, #FFDAC0);
+}
+
+body {
+  background: radial-gradient(ellipse at 70% 18%, #fff7dc, transparent 58%),
+    linear-gradient(145deg, #fff8ee, #ffebd6);
+  color: var(--body);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bg-sunrise {
+  background: var(--sunrise);
+}
+
+.bg-action {
+  background: var(--action);
+}
+
+.bg-highlight {
+  background: var(--highlight);
+}
+
+.text-heading {
+  color: var(--heading);
+}
+
+.text-body {
+  color: var(--body);
+}
+
+.text-brand-link {
+  color: var(--link);
+}
