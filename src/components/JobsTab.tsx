@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { SKILL_LABELS, computeSkillMatch } from "@/lib/catalog";
 import {
+  AccountRole,
   JobListing,
   Language,
   SafetyCheckResult,
@@ -42,6 +43,8 @@ export interface ScreeningLogEntry {
 
 interface JobsTabProps {
   lang: Language;
+  currentUserId: string;
+  accountRole?: AccountRole;
   profile: UserProfile;
   authorName: string;
   jobs: JobListing[];
@@ -61,6 +64,8 @@ interface JobsTabProps {
 
 export function JobsTab({
   lang,
+  currentUserId,
+  accountRole = "seeker",
   profile,
   authorName,
   jobs,
@@ -77,7 +82,7 @@ export function JobsTab({
   onOpenPassport,
   onSubmitApplication,
 }: JobsTabProps) {
-  const [roleMode, setRoleMode] = useState<"seeker" | "employer">("seeker");
+  const [roleMode, setRoleMode] = useState<"seeker" | "employer">(accountRole);
   const [jobFilter, setJobFilter] = useState<
     "all" | "remote" | "part_time" | "saved" | "applied"
   >("all");
@@ -90,6 +95,12 @@ export function JobsTab({
     "I complete 15-minute daily remote tasks reliably on my smartphone and am excited to share my verified Skill Passport samples."
   );
   const [consentChecked, setConsentChecked] = useState(true);
+
+  useEffect(() => {
+    setRoleMode(accountRole);
+    setJobFilter("all");
+    setApplyingJob(null);
+  }, [currentUserId, accountRole]);
 
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {

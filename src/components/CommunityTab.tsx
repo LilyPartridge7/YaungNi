@@ -44,14 +44,15 @@ interface CommunityTabProps {
 
 const COMMUNITY_CATEGORIES = [
   { id: "all", en: "All", my: "အားလုံး" },
+  { id: "Advice", en: "Ask Advice", my: "အကြံဉာဏ်တောင်း" },
+  { id: "Recommend", en: "Recommendations", my: "အကြံပြုချက်" },
+  { id: "Skill Win", en: "Skill Wins", my: "အောင်မြင်မှု" },
   { id: "Baking", en: "Baking", my: "မုန့်ဖုတ်" },
   { id: "Crafts", en: "Crafts", my: "လက်မှု" },
+  { id: "Online Shop", en: "Online Shop", my: "အွန်လိုင်းဆိုင်" },
+  { id: "Art", en: "Art", my: "အနုပညာ" },
   { id: "Plants", en: "Plants", my: "အပင်" },
   { id: "Photo", en: "Photo", my: "ဓာတ်ပုံ" },
-  { id: "Art", en: "Art", my: "အနုပညာ" },
-  { id: "Online Shop", en: "Online Shop", my: "အွန်လိုင်းဆိုင်" },
-  { id: "Skill Win", en: "Skill Wins", my: "အောင်မြင်မှု" },
-  { id: "Advice", en: "Advice", my: "အကြံဉာဏ်" },
 ];
 
 function getLocalizedTag(tag: string, lang: Language): string {
@@ -69,7 +70,7 @@ function getCategoryIcon(tag: string) {
   if (t.includes("craft")) return Scissors;
   if (t.includes("photo")) return Camera;
   if (t.includes("art")) return Palette;
-  if (t.includes("advice")) return HeartHandshake;
+  if (t.includes("advice") || t.includes("recommend")) return HeartHandshake;
   return ShoppingBag;
 }
 
@@ -223,8 +224,8 @@ export function CommunityTab({
           </h1>
           <p className="text-sm text-[#6B5446] mt-1">
             {lang === "my"
-              ? "သင့်လက်ရာများ၊ Skill အောင်မြင်မှုများကို မျှဝေပါ၊ မှတ်ချက်ပေးပြီး မက်ဆေ့ချ်ဖြင့် ဆက်သွယ်အားပေးပါ။"
-              : "Share your skill wins, creations, and advice — comment, message makers directly, and save favorites."}
+              ? "လက်မှုလက်ရာ အရောင်းအဝယ်များအပြင် အကြံဉာဏ်တောင်းခြင်း၊ Recommend ပေးခြင်းနှင့် Skill အောင်မြင်မှုများကို မျှဝေဆွေးနွေးပါ။"
+              : "Ask for advice, share trusted recommendations, celebrate skill wins, and showcase your handmade creations."}
           </p>
         </div>
 

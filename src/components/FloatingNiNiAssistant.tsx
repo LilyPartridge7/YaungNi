@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BookMarked,
-  BookOpen,
-  Briefcase,
   CheckCircle2,
   Loader2,
   RotateCcw,
@@ -23,18 +21,23 @@ import {
 } from "@/lib/types";
 import { NiNiAvatar, NiNiPose } from "./NiNiAvatar";
 
+export interface NiNiExternalTrigger {
+  mode: "chat" | "passport_interview";
+  seq: number;
+}
+
 interface FloatingNiNiAssistantProps {
   lang: Language;
   demoMode: boolean;
+  userName: string;
   completedSkills: SkillId[];
   jobs: JobListing[];
+  externalTrigger?: NiNiExternalTrigger | null;
   onSavePassportEntry: (entry: SkillPassportEntry) => void;
   onOpenJobs: () => void;
   onOpenTaskBySkill: (skillId: SkillId) => void;
   onOpenPassport: () => void;
 }
-
-type AssistantTab = "analyze" | "passport" | "lesson";
 
 interface JobMatchItem {
   jobId: string;
@@ -48,290 +51,373 @@ interface JobMatchItem {
   missingSkills: SkillId[];
 }
 
-interface AnalyzeResult {
-  summaryEn: string;
-  summaryMy: string;
-  strengths: string[];
-  nextStepEn: string;
-  nextStepMy: string;
-  matches: JobMatchItem[];
-  source: "gemini" | "demo_fallback";
+interface ChatMessage {
+  id: string;
+  role: "assistant" | "user";
+  text: string;
+  matches?: JobMatchItem[];
+  recommendedSkillId?: SkillId;
+  passportEntry?: SkillPassportEntry;
+  passportSaved?: boolean;
 }
 
-interface LessonPlanDay {
-  day: string;
-  dayMy: string;
-  titleEn: string;
-  titleMy: string;
-  duration: string;
-  activityEn: string;
-  activityMy: string;
-  linkedSkillId?: SkillId;
-}
-
-interface LessonPlanResult {
-  planTitleEn: string;
-  planTitleMy: string;
-  overviewEn: string;
-  overviewMy: string;
-  days: LessonPlanDay[];
-  source: "gemini" | "demo_fallback";
-}
-
-const QA_SKILL_OPTIONS: Array<{
-  skillId: SkillId;
-  en: string;
-  my: string;
-  questions: Array<{ qEn: string; qMy: string; sampleEn: string; sampleMy: string }>;
+const INTERVIEW_QUESTIONS: Array<{
+  qEn: string;
+  qMy: string;
+  sampleEn: string;
+  sampleMy: string;
 }> = [
   {
-    skillId: "skill-product-caption",
-    en: "Product Caption",
-    my: "ကုန်ပစ္စည်း Caption",
-    questions: [
-      {
-        qEn: "What handmade product or shop item would you like to write a post for?",
-        qMy: "ဘယ်လက်မှုပစ္စည်း သို့မဟုတ် ဆိုင်ကုန်ပစ္စည်းအတွက် ပို့စ်ရေးချင်ပါသလဲ?",
-        sampleEn: "Homemade chocolate cookies (6 pieces for 5,000 MMK) for weekend tea time.",
-        sampleMy: "စနေ-တနင်္ဂနွေ လက်ဖက်ရည်သောက်ချိန်အတွက် အိမ်လုပ်ချောကလက်ကွတ်ကီး (၆ ခု - ၅,၀၀၀ ကျပ်)။",
-      },
-      {
-        qEn: "Write a short 2-line caption with the price and how customers can pre-order.",
-        qMy: "ဈေးနှုန်းနှင့် ကြိုတင်မှာယူနည်းပါဝင်သော Caption တို ၂ ကြောင်း ရေးပြပါ။",
-        sampleEn: "Freshly baked chocolate cookies made with love! 6 rich pieces for 5,000 MMK — DM us today for tomorrow's fresh Yangon delivery.",
-        sampleMy: "လတ်လတ်ဆတ်ဆတ်ဖုတ်ထားတဲ့ ချောကလက်ကွတ်ကီး ၆ ခု ၅,၀၀၀ ကျပ်! ယနေ့ Messenger မှာ ကြိုမှာရင် မနက်ဖြန် ရန်ကုန်အရောက်ပို့ပေးပါမယ်။",
-      },
-      {
-        qEn: "What extra detail builds buyer trust (e.g. delivery window or payment)?",
-        qMy: "ဖောက်သည်ယုံကြည်မှုတိုးစေမည့် အချက်တစ်ခု ထပ်ဖြည့်ပြောပြပါ (ဥပမာ - ပို့ချိန် သို့မဟုတ် ငွေချေနည်း)။",
-        sampleEn: "We accept Cash on Delivery or KBZPay and deliver between 2–5 PM with a handwritten care note.",
-        sampleMy: "COD သို့မဟုတ် KBZPay လက်ခံပြီး နေ့လယ် ၂–၅ နာရီအတွင်း ပို့ဆောင်ပေးပါတယ်။",
-      },
-    ],
+    qEn: "Question 1/4: Tell me about any everyday skills, hobbies, or past experience you have (e.g. replying on Facebook/Messenger, baking, handmade crafts, keeping notes or family budgets).",
+    qMy: "မေးခွန်း ၁/၄ — သင့်မှာရှိပြီးသား လက်တွေ့ကျွမ်းကျင်မှု၊ ဝါသနာ သို့မဟုတ် အတွေ့အကြုံလေးတွေ ပြောပြပေးပါ (ဥပမာ - Facebook/Messenger ဖြေတာ၊ မုန့်ဖုတ်တာ၊ လက်မှုလုပ်တာ၊ စာရင်းမှတ်တာ)။",
+    sampleEn:
+      "I help my sister reply to Facebook Messenger messages for her home bakery, take cake orders, and write short product posts on my phone.",
+    sampleMy:
+      "အစ်မရဲ့ အိမ်တွင်းမုန့်ဆိုင်အတွက် Facebook Messenger က ဖောက်သည်မေးခွန်းတွေ ဖြေပေးဖူးပါတယ်။ ကိတ်အော်ဒါတွေ မှတ်ပေးပြီး ဖုန်းနဲ့ ကုန်ပစ္စည်းပို့စ်လေးတွေ ရေးပေးလေ့ရှိပါတယ်။",
   },
   {
-    skillId: "skill-customer-reply",
-    en: "Customer Reply",
-    my: "ဖောက်သည်ဖြေကြားခြင်း",
-    questions: [
-      {
-        qEn: "A customer messages: 'How much is the vanilla cupcake box and can you deliver tomorrow?' How do you greet & answer the price?",
-        qMy: "ဖောက်သည်က 'ဗနီလာကပ်ကိတ်ဘူး ဘယ်လောက်လဲ၊ မနက်ဖြန်ပို့နိုင်လား' မေးလာရင် ဘယ်လိုနှုတ်ဆက်ပြီး ဈေးဖြေမလဲ?",
-        sampleEn: "Mingalabar! Thank you for messaging Thiri Bakes. Our 6-piece Vanilla Cupcake Box is 12,000 MMK.",
-        sampleMy: "မင်္ဂလာပါရှင့်! Thiri Bakes ကို မေးမြန်းပေးလို့ ကျေးဇူးတင်ပါတယ်။ ဗနီလာကပ်ကိတ် ၆ လုံးဘူးက ၁၂,၀၀၀ ကျပ်ပါရှင့်။",
-      },
-      {
-        qEn: "How will you share delivery timing clearly?",
-        qMy: "ပို့ဆောင်ချိန်ကို ရှင်းလင်းစွာ ဘယ်လိုပြောပြမလဲ?",
-        sampleEn: "We deliver across Yangon tomorrow afternoon from 2–5 PM with 2,000 MMK delivery fee.",
-        sampleMy: "မနက်ဖြန် နေ့လယ် ၂–၅ နာရီအတွင်း ရန်ကုန်မြို့တွင်း ပို့ဆောင်ပေးနိုင်ပါတယ် (ပို့ခ ၂,၀၀၀ ကျပ်)။",
-      },
-      {
-        qEn: "What polite closing question will you ask to confirm their order?",
-        qMy: "အော်ဒါအတည်ပြုဖို့ ယဉ်ကျေးစွာ ဘယ်လိုမေးခွန်းထုတ်မလဲ?",
-        sampleEn: "Would you like me to reserve 1 box for you? Just share your name, phone, and township!",
-        sampleMy: "၁ ဘူး ကြိုတင်စာရင်းသွင်းပေးရမလားရှင့်? အမည်၊ ဖုန်းနံပါတ်နှင့် မြို့နယ်လေး ပို့ပေးရုံပါပဲ!",
-      },
-    ],
+    qEn: "Question 2/4: Imagine a customer messages: 'How much is your item and can you deliver tomorrow?' Write a short real-life reply or caption as your work sample.",
+    qMy: "မေးခွန်း ၂/၄ — ဖောက်သည်တစ်ဦးက 'ဒီပစ္စည်း ဘယ်လောက်လဲ၊ မနက်ဖြန်ပို့နိုင်လား' လို့မေးလာရင် သင်ဘယ်လိုပြန်ဖြေမလဲ? (လက်တွေ့နမူနာအဖြစ် တိုတိုလေး ရေးပြပါ)",
+    sampleEn:
+      "Mingalabar! Our 6-piece Vanilla Cupcake Box is 12,000 MMK. We deliver across Yangon tomorrow from 2–5 PM (COD or KBZPay). Would you like me to reserve 1 box for you?",
+    sampleMy:
+      "မင်္ဂလာပါရှင့်! ဗနီလာကပ်ကိတ် ၆ လုံးဘူးက ၁၂,၀၀၀ ကျပ်ပါရှင့်။ မနက်ဖြန် နေ့လယ် ၂–၅ နာရီအတွင်း ရန်ကုန်မြို့တွင်း ပို့ပေးနိုင်ပါတယ် (COD/KBZPay ရပါတယ်)။ ၁ ဘူး ကြိုမှာပေးရမလားရှင့်?",
   },
   {
-    skillId: "skill-menu-pricing",
-    en: "Bakery / Shop Pricing",
-    my: "ဈေးနှုန်းသတ်မှတ်ခြင်း",
-    questions: [
-      {
-        qEn: "What product do you make and what are your rough ingredient + box costs?",
-        qMy: "သင်ပြုလုပ်သော ပစ္စည်းနှင့် ကုန်ကြမ်း + ထုပ်ပိုးခ ကုန်ကျစရိတ်ကို ပြောပြပါ။",
-        sampleEn: "4 homemade banana bread loaves: ingredients 16,000 MMK + boxes 2,000 MMK + gas 2,000 MMK = 20,000 MMK total.",
-        sampleMy: "အိမ်လုပ်ငှက်ပျောကိတ် ၄ လုံး — ကုန်ကြမ်း ၁၆,၀၀၀ + ဘူးခ ၂,၀၀၀ + မီး/ဂတ်စ် ၂,၀၀၀ = စုစုပေါင်း ၂၀,၀၀၀ ကျပ်။",
-      },
-      {
-        qEn: "What is your unit cost per item and fair selling price with margin?",
-        qMy: "တစ်ခုချင်း ကုန်ကျစရိတ်နှင့် အမြတ်ပါ ရောင်းဈေးကို တွက်ပြပါ။",
-        sampleEn: "Unit cost is 5,000 MMK per loaf. With a 40% margin (+2,000 MMK), fair selling price is 7,000 MMK per loaf.",
-        sampleMy: "တစ်လုံးကုန်ကျစရိတ် ၅,၀၀၀ ကျပ်ဖြစ်ပြီး ၄၀% အမြတ် (၂,၀၀၀ ကျပ်) ပေါင်းပါက ရောင်းဈေး ၇,၀၀၀ ကျပ်ပါ။",
-      },
-      {
-        qEn: "How will you separate shop profit from household spending?",
-        qMy: "ဆိုင်အမြတ်ငွေနှင့် အိမ်သုံးငွေကို ဘယ်လိုခွဲခြားထိန်းသိမ်းမလဲ?",
-        sampleEn: "I log all shop sales and expenses in a separate daily cashbook and record household drawings separately.",
-        sampleMy: "ဆိုင်ဝင်ငွေ/ထွက်ငွေကို သီးသန့်စာအုပ်တွင် နေ့စဉ်မှတ်ပြီး အိမ်သုံးထုတ်ယူငွေကို ခွဲမှတ်ထားပါမယ်။",
-      },
-    ],
+    qEn: "Question 3/4: How do you keep track of customer orders, daily expenses, or tasks around your family schedule?",
+    qMy: "မေးခွန်း ၃/၄ — မိသားစုတာဝန်ကြားမှ အော်ဒါစာရင်း၊ ငွေစာရင်း ဒါမှမဟုတ် နေ့စဉ်အလုပ်တွေကို မလွဲအောင် ဘယ်လိုစနစ်တကျ မှတ်တမ်းတင်လေ့ရှိသလဲ?",
+    sampleEn:
+      "I write every order with Name, Phone, Item x Qty, Total MMK, and Township in my phone notes and summarize Paid vs COD every evening.",
+    sampleMy:
+      "အော်ဒါတိုင်းကို အမည်၊ ဖုန်း၊ ပစ္စည်းအရေအတွက်၊ စုစုပေါင်းငွေနဲ့ မြို့နယ် ၅ ချက်ပြည့်အောင် ဖုန်း Notes ထဲမှတ်ပြီး ညနေတိုင်း ငွေရှင်းပြီး/COD စာရင်းချုပ်ထားပါတယ်။",
+  },
+  {
+    qEn: "Question 4/4: What kind of flexible remote work or business goal excites you most right now?",
+    qMy: "မေးခွန်း ၄/၄ — အခုလက်ရှိ အိမ်မှလုပ်နိုင်တဲ့ ဘယ်လိုအချိန်ပိုင်းအလုပ် သို့မဟုတ် ကိုယ်ပိုင်စီးပွားရေးပန်းတိုင်ကို စိတ်ဝင်စားဆုံးလဲ?",
+    sampleEn:
+      "I want a flexible 2-hour/day remote Online Shop or Facebook Page Assistant role on my smartphone so I can earn steady income from home.",
+    sampleMy:
+      "ဖုန်းနဲ့ တစ်နေ့ ၂ နာရီလောက် အိမ်မှလုပ်နိုင်တဲ့ အွန်လိုင်းရှော့ပ်/Facebook Page အကူအလုပ်မျိုး လုပ်ပြီး ကိုယ်ပိုင်ဝင်ငွေရှာချင်ပါတယ်။",
   },
 ];
 
-const LESSON_GOAL_PRESETS = [
-  { en: "SME Online Shop Assistant", my: "SME အွန်လိုင်းဆိုင်အကူ" },
-  { en: "Home Bakery Storefront", my: "အိမ်တွင်းမုန့်ဆိုင်စတင်ခြင်း" },
-  { en: "Handmade Crafts Business", my: "လက်မှုလက်ရာ စီးပွားရေး" },
-  { en: "Product Photography (Phone)", my: "ဖုန်းဖြင့် ကုန်ပစ္စည်းဓာတ်ပုံ" },
+const QUICK_PROMPTS: Array<{
+  id: string;
+  en: string;
+  my: string;
+  isInterview?: boolean;
+}> = [
+  {
+    id: "interview",
+    en: "Build my Skill Passport (AI Interview)",
+    my: "Skill Passport အတွက် မေးခွန်းမေးပေးပါ",
+    isInterview: true,
+  },
+  {
+    id: "next",
+    en: "What should I learn next?",
+    my: "နောက်ထပ် ဘာသင်ရမလဲ",
+  },
+  {
+    id: "jobs",
+    en: "Jobs that match my skills",
+    my: "ကျွန်မနဲ့ ကိုက်တဲ့ အလုပ်တွေ",
+  },
+  {
+    id: "caption",
+    en: "Write a cupcake caption for me",
+    my: "ကပ်ကိတ်အတွက် စာသားရေးပေးပါ",
+  },
+  {
+    id: "safety",
+    en: "Is an upfront-fee job safe?",
+    my: "ကြိုတင်ငွေတောင်းတဲ့ အလုပ် လုံခြုံလား",
+  },
 ];
 
 export function FloatingNiNiAssistant({
   lang,
   demoMode,
+  userName,
   completedSkills,
   jobs,
+  externalTrigger,
   onSavePassportEntry,
   onOpenJobs,
   onOpenTaskBySkill,
   onOpenPassport,
 }: FloatingNiNiAssistantProps) {
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<AssistantTab>("analyze");
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  // Feature 1: Analyze Skills & Match Jobs
-  const [extraSkills, setExtraSkills] = useState("");
-  const [analyzeLoading, setAnalyzeLoading] = useState(false);
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
-  const [analyzeResult, setAnalyzeResult] = useState<AnalyzeResult | null>(null);
+  // Active Skill Passport Interview state (embedded naturally in chat!)
+  const [interviewStep, setInterviewStep] = useState<number | null>(null);
+  const [interviewAnswers, setInterviewAnswers] = useState<
+    Array<{ q: string; a: string }>
+  >([]);
 
-  // Feature 2: Q&A Skill Passport Builder
-  const [selectedQaSkillIdx, setSelectedQaSkillIdx] = useState(0);
-  const [qaStep, setQaStep] = useState(0);
-  const [qaAnswers, setQaAnswers] = useState<Array<{ q: string; a: string }>>([]);
-  const [qaInput, setQaInput] = useState("");
-  const [qaLoading, setQaLoading] = useState(false);
-  const [qaError, setQaError] = useState<string | null>(null);
-  const [generatedPassport, setGeneratedPassport] =
-    useState<SkillPassportEntry | null>(null);
-  const [passportSaved, setPassportSaved] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastTriggerSeq = useRef<number>(0);
 
-  // Feature 3: Lesson Plan Generator
-  const [lessonGoal, setLessonGoal] = useState(LESSON_GOAL_PRESETS[0].en);
-  const [dailyMinutes, setDailyMinutes] = useState(15);
-  const [lessonLoading, setLessonLoading] = useState(false);
-  const [lessonError, setLessonError] = useState<string | null>(null);
-  const [lessonPlan, setLessonPlan] = useState<LessonPlanResult | null>(null);
+  const cleanName = userName.replace(/\(Demo\)/gi, "").trim() || (lang === "my" ? "မိတ်ဆွေ" : "friend");
 
-  const currentQaTrack = QA_SKILL_OPTIONS[selectedQaSkillIdx];
-  const currentQuestion = currentQaTrack.questions[qaStep];
+  const buildGreeting = (language: Language): ChatMessage => ({
+    id: "greeting",
+    role: "assistant",
+    text:
+      language === "my"
+        ? `မင်္ဂလာပါ ${cleanName}။ ကျွန်မ နီနီပါ။ Skill Passport ဖော်ထုတ်ဖို့ မေးခွန်းမေးပေးတာ၊ ဘာကိုဆက်သင်ရမလဲ၊ ဘယ်အလုပ်တွေကိုက်ညီလဲ၊ ထုတ်ကုန်ဖော်ပြချက် ဘယ်လိုရေးမလဲ အကုန်မေးနိုင်ပါတယ်။`
+        : `Mingalabar ${cleanName}! I'm NiNi. Ask me anything — what to learn next, which screened jobs match you, how to write a product caption, or let me interview you to build your Skill Passport.`,
+  });
 
-  const mascotPose: NiNiPose =
-    generatedPassport || analyzeResult || lessonPlan
-      ? "celebrate"
-      : activeTab === "lesson"
-      ? "read"
-      : activeTab === "passport"
-      ? "sprout"
-      : "wave";
+  // Initialize greeting on first mount or language/user change if no conversation yet
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 0 || (prev.length === 1 && prev[0].id === "greeting")) {
+        return [buildGreeting(lang)];
+      }
+      return prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, cleanName]);
 
-  // 1. Run Skill Analysis & Job Matching
-  const handleAnalyzeJobs = async () => {
-    setAnalyzeLoading(true);
-    setAnalyzeError(null);
+  // Auto-scroll to newest message
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, loading, open]);
+
+  const startPassportInterview = () => {
+    setOpen(true);
+    setInterviewStep(0);
+    setInterviewAnswers([]);
+    const q0 = INTERVIEW_QUESTIONS[0];
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `int-intro-${Date.now()}`,
+        role: "assistant",
+        text:
+          lang === "my"
+            ? `ကောင်းပါပြီရှင့်! သင့်လက်တွေ့ကျွမ်းကျင်မှုတွေကို Analyze လုပ်ပြီး Skill Passport သေချာလေး ဖော်ထုတ်ပေးဖို့ မေးခွန်း ၄ ခု မေးပါမယ်။\n\n${q0.qMy}`
+            : `Awesome! I'll ask 4 quick questions to analyze your real-life skills and generate a rich Skill Passport for you.\n\n${q0.qEn}`,
+      },
+    ]);
+  };
+
+  // Handle external open trigger (e.g. from Skill Passport modal button)
+  useEffect(() => {
+    if (!externalTrigger || externalTrigger.seq === lastTriggerSeq.current) return;
+    lastTriggerSeq.current = externalTrigger.seq;
+    setOpen(true);
+    if (externalTrigger.mode === "passport_interview") {
+      startPassportInterview();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalTrigger]);
+
+  const handleResetChat = () => {
+    setInterviewStep(null);
+    setInterviewAnswers([]);
+    setInput("");
+    setMessages([buildGreeting(lang)]);
+  };
+
+  const handleInterviewTurn = async (answerText: string) => {
+    if (interviewStep === null) return;
+    const currentQ = INTERVIEW_QUESTIONS[interviewStep];
+    const qText = lang === "my" ? currentQ.qMy : currentQ.qEn;
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: "user",
+      text: answerText,
+    };
+    const nextAnswers = [...interviewAnswers, { q: qText, a: answerText }];
+    setMessages((prev) => [...prev, userMsg]);
+    setInterviewAnswers(nextAnswers);
+    setInput("");
+
+    if (interviewStep + 1 < INTERVIEW_QUESTIONS.length) {
+      const nextIdx = interviewStep + 1;
+      const nextQ = INTERVIEW_QUESTIONS[nextIdx];
+      setInterviewStep(nextIdx);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `q-${Date.now()}-${nextIdx}`,
+          role: "assistant",
+          text: lang === "my" ? nextQ.qMy : nextQ.qEn,
+        },
+      ]);
+      return;
+    }
+
+    // All 4 answers collected -> analyze holistically via AI!
+    setInterviewStep(null);
+    setLoading(true);
     try {
-      const data = await postJson<AnalyzeResult>(
+      const res = await postJson<{
+        entry: SkillPassportEntry;
+        summaryEn: string;
+        summaryMy: string;
+      }>(
         "/api/assistant",
         {
-          mode: "analyze_jobs",
+          mode: "passport_interview",
+          answers: nextAnswers,
+          lang,
+        },
+        demoMode
+      );
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `sp-res-${Date.now()}`,
+          role: "assistant",
+          text: lang === "my" ? res.summaryMy : res.summaryEn,
+          passportEntry: res.entry,
+          passportSaved: false,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: "assistant",
+          text:
+            err instanceof Error
+              ? err.message
+              : lang === "my"
+              ? "Skill Passport စိစစ်ရာတွင် အမှားဖြစ်ပေါ်ပါသည်။ ထပ်မံကြိုးစားကြည့်ပါ။"
+              : "Could not analyze your Skill Passport right now. Please try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendChat = async (rawText: string) => {
+    const text = rawText.trim();
+    if (!text || loading) return;
+
+    // If we're currently inside the Skill Passport Discovery Interview, route answer there
+    if (interviewStep !== null) {
+      await handleInterviewTurn(text);
+      return;
+    }
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: "user",
+      text,
+    };
+    const historyPayload = messages.slice(-6).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const data = await postJson<{
+        replyEn: string;
+        replyMy: string;
+        intent?: "general" | "job_match" | "lesson_plan" | "start_passport_interview";
+        matches?: JobMatchItem[];
+        recommendedSkillId?: SkillId;
+      }>(
+        "/api/assistant",
+        {
+          mode: "chat",
+          message: text,
+          history: historyPayload,
+          lang,
           completedSkills,
-          extraSkills,
           jobs,
         },
         demoMode
       );
-      setAnalyzeResult(data);
-    } catch (err) {
-      setAnalyzeError(
-        err instanceof Error ? err.message : "Could not analyze skills."
-      );
-    } finally {
-      setAnalyzeLoading(false);
-    }
-  };
 
-  // 2. Q&A Chatbot Flow for Skill Passport
-  const handleResetQa = (newIdx?: number) => {
-    if (typeof newIdx === "number") setSelectedQaSkillIdx(newIdx);
-    setQaStep(0);
-    setQaAnswers([]);
-    setQaInput("");
-    setQaError(null);
-    setGeneratedPassport(null);
-    setPassportSaved(false);
-  };
-
-  const handleSubmitQaAnswer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const answer = qaInput.trim();
-    if (!answer || !currentQuestion) return;
-
-    const updatedAnswers = [
-      ...qaAnswers,
-      {
-        q: lang === "my" ? currentQuestion.qMy : currentQuestion.qEn,
-        a: answer,
-      },
-    ];
-    setQaAnswers(updatedAnswers);
-    setQaInput("");
-
-    if (qaStep + 1 < currentQaTrack.questions.length) {
-      setQaStep(qaStep + 1);
-      return;
-    }
-
-    // Final question answered -> generate Skill Passport via AI
-    setQaLoading(true);
-    setQaError(null);
-    try {
-      const data = await postJson<{ entry: SkillPassportEntry }>(
-        "/api/assistant",
+      const replyText = lang === "my" ? data.replyMy : data.replyEn;
+      setMessages((prev) => [
+        ...prev,
         {
-          mode: "passport_qa",
-          skillId: currentQaTrack.skillId,
-          answers: updatedAnswers,
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: replyText,
+          matches: data.matches,
+          recommendedSkillId: data.recommendedSkillId,
         },
-        demoMode
-      );
-      setGeneratedPassport(data.entry);
+      ]);
+
+      if (data.intent === "start_passport_interview") {
+        setInterviewStep(0);
+        setInterviewAnswers([]);
+        const q0 = INTERVIEW_QUESTIONS[0];
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `q0-${Date.now()}`,
+            role: "assistant",
+            text: lang === "my" ? q0.qMy : q0.qEn,
+          },
+        ]);
+      }
     } catch (err) {
-      setQaError(
-        err instanceof Error
-          ? err.message
-          : "Could not build Skill Passport entry."
-      );
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: "assistant",
+          text:
+            err instanceof Error
+              ? err.message
+              : lang === "my"
+              ? "ခဏစောင့်ပြီး ထပ်မေးကြည့်ပါရှင့်။"
+              : "NiNi is briefly busy — please try again in a moment.",
+        },
+      ]);
     } finally {
-      setQaLoading(false);
+      setLoading(false);
     }
   };
 
-  // 3. Generate Personalized Lesson Plan
-  const handleCreateLessonPlan = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!lessonGoal.trim()) return;
-    setLessonLoading(true);
-    setLessonError(null);
-    try {
-      const data = await postJson<LessonPlanResult>(
-        "/api/assistant",
-        {
-          mode: "lesson_plan",
-          goal: lessonGoal.trim(),
-          dailyMinutes,
-        },
-        demoMode
-      );
-      setLessonPlan(data);
-    } catch (err) {
-      setLessonError(
-        err instanceof Error ? err.message : "Could not generate lesson plan."
-      );
-    } finally {
-      setLessonLoading(false);
-    }
+  const handleSaveEntryFromChat = (msgId: string, entry: SkillPassportEntry) => {
+    onSavePassportEntry(entry);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, passportSaved: true } : m))
+    );
   };
+
+  const mascotPose: NiNiPose =
+    interviewStep !== null
+      ? "sprout"
+      : loading
+      ? "read"
+      : messages.some((m) => m.passportEntry)
+      ? "celebrate"
+      : "wave";
+
+  const currentInterviewQ =
+    interviewStep !== null ? INTERVIEW_QUESTIONS[interviewStep] : null;
 
   return (
     <>
-      {/* FLOATING MASCOT TRIGGER BUTTON */}
+      {/* FLOATING GENERAL BOT TRIGGER BUTTON */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Open NiNi AI Assistant"
+          aria-label="Open NiNi AI Chat"
           className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40 group flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-full bg-white/95 backdrop-blur-md border-2 border-[#F0CFA8] shadow-[0_10px_30px_rgba(200,75,14,0.22)] hover:shadow-[0_14px_34px_rgba(200,75,14,0.3)] hover:-translate-y-0.5 transition btn-tactile"
         >
           <div className="relative w-11 h-11 rounded-full bg-gradient-to-b from-[#FFE6C2] to-[#FFD29D] flex items-center justify-center overflow-hidden border border-[#F0CFA8]">
@@ -346,188 +432,97 @@ export function FloatingNiNiAssistant({
           </div>
           <div className="text-left">
             <p className="text-xs font-bold text-heading leading-tight">
-              {lang === "my" ? "NiNi AI အကူ" : "Ask NiNi AI"}
+              {lang === "my" ? "NiNi နှင့် စကားပြောရန်" : "Chat with NiNi"}
             </p>
             <p className="text-[10px] font-medium text-[#C84B0E] leading-tight">
               {lang === "my"
-                ? "အလုပ် · Passport · သင်ခန်းစာ"
-                : "Jobs · Passport · Lessons"}
+                ? "AI အကူ · Skill Passport"
+                : "AI Guide · Skill Passport"}
             </p>
           </div>
         </button>
       )}
 
-      {/* FLOATING AI ASSISTANT DRAWER/CARD */}
+      {/* UNIFIED CONVERSATIONAL CHATBOT DRAWER */}
       {open && (
         <aside
           role="dialog"
-          aria-label="NiNi AI Assistant"
-          className="fixed bottom-20 lg:bottom-6 right-3 sm:right-6 z-50 w-[calc(100vw-1.5rem)] sm:w-[430px] max-h-[82dvh] rounded-3xl bg-[#FFFDF9] border border-[#EBCBA6] shadow-[0_20px_50px_rgba(18,57,85,0.22)] flex flex-col overflow-hidden animate-view-enter"
+          aria-label="NiNi AI Chat"
+          className="fixed bottom-20 lg:bottom-6 right-3 sm:right-6 z-50 w-[calc(100vw-1.5rem)] sm:w-[410px] h-[76dvh] max-h-[620px] rounded-3xl bg-[#FFF9F1] border border-[#EBCBA6] shadow-[0_20px_50px_rgba(18,57,85,0.22)] flex flex-col overflow-hidden animate-view-enter"
         >
-          {/* Header with Mascot */}
-          <div className="px-4 py-3.5 bg-gradient-to-r from-[#FFEAD1] via-[#FFE0BC] to-[#FBD5A8] border-b border-[#EBCBA6] flex items-center justify-between gap-3">
+          {/* Clean Header */}
+          <div className="px-4 py-3 bg-gradient-to-r from-[#FFEAD1] via-[#FFE0BC] to-[#FBD5A8] border-b border-[#EBCBA6] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-white/90 border border-[#F0D1B0] flex items-center justify-center shrink-0 overflow-hidden">
-                <NiNiAvatar pose={mascotPose} size="sm" alt="NiNi AI Mascot" />
+              <div className="w-10 h-10 rounded-2xl bg-white/90 border border-[#F0D1B0] flex items-center justify-center shrink-0 overflow-hidden">
+                <NiNiAvatar pose={mascotPose} size="sm" alt="NiNi AI" />
               </div>
               <div className="min-w-0">
                 <h2 className="font-serif text-base font-semibold text-heading leading-tight flex items-center gap-1.5">
-                  <span>{lang === "my" ? "NiNi AI လမ်းညွှန်" : "NiNi AI Assistant"}</span>
-                  <Sparkles className="w-3.5 h-3.5 text-[#C84B0E]" />
+                  <span>{lang === "my" ? "NiNi AI" : "NiNi AI"}</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 </h2>
                 <p className="text-[11px] text-[#5C4435] truncate">
-                  {lang === "my"
-                    ? "ကျွမ်းကျင်မှုစစ်ဆေး · Passport · သင်ခန်းစာအစီအစဉ်"
-                    : "Skill Match · Passport Q&A · Lesson Planner"}
+                  {interviewStep !== null
+                    ? lang === "my"
+                      ? `Skill Passport အင်တာဗျူး (${interviewStep + 1}/4)`
+                      : `Skill Passport Interview (${interviewStep + 1}/4)`
+                    : lang === "my"
+                    ? "သင်ယူမှု၊ အလုပ်နှင့် Skill Passport အကူ"
+                    : "Your learning, job & Skill Passport buddy"}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close NiNi AI Assistant"
-              className="w-8 h-8 rounded-full bg-white/85 hover:bg-white text-heading flex items-center justify-center transition shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleResetChat}
+                title={lang === "my" ? "စကားဝိုင်းအသစ်စရန်" : "New chat"}
+                className="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-[#8A4A1C] flex items-center justify-center transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close NiNi AI"
+                className="w-8 h-8 rounded-full bg-white/85 hover:bg-white text-heading flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          {/* 3 AI Feature Mode Tabs */}
-          <div className="px-3 pt-2.5 pb-2 bg-[#FFF8EE] border-b border-[#EFE2D2] grid grid-cols-3 gap-1.5">
-            {(
-              [
-                {
-                  id: "analyze",
-                  en: "Job Match",
-                  my: "အလုပ်ကိုက်ညီမှု",
-                  icon: Briefcase,
-                },
-                {
-                  id: "passport",
-                  en: "Passport Q&A",
-                  my: "Passport Q&A",
-                  icon: BookMarked,
-                },
-                {
-                  id: "lesson",
-                  en: "Lesson Plan",
-                  my: "သင်ခန်းစာ",
-                  icon: BookOpen,
-                },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
+          {/* Chat Messages Stream */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto px-4 py-4 space-y-3"
+          >
+            {messages.map((msg) => {
+              const isUser = msg.role === "user";
               return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`py-2 px-2 rounded-xl text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition btn-tactile ${
-                    active
-                      ? "bg-[#123955] text-white shadow-sm"
-                      : "bg-white text-[#5C4435] border border-[#EFE2D2] hover:bg-[#FFF4E6]"
-                  }`}
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${
+                    isUser ? "items-end" : "items-start"
+                  } space-y-2`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">
-                    {lang === "my" ? tab.my : tab.en}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* ============ TAB 1: ANALYZE SKILLS & FIND MATCHING JOBS ============ */}
-            {activeTab === "analyze" && (
-              <div className="space-y-3.5">
-                <div className="rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] p-3.5 space-y-2.5">
-                  <p className="text-xs font-semibold text-heading">
-                    {lang === "my"
-                      ? `သင့်အတည်ပြုပြီး Skill များ (${completedSkills.length})`
-                      : `Your verified skills (${completedSkills.length})`}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {completedSkills.length === 0 ? (
-                      <span className="text-[11px] text-[#7A5E4B]">
-                        {lang === "my"
-                          ? "မရှိသေးပါ — အောက်တွင် သင့်ကျွမ်းကျင်မှု ထည့်ရေးနိုင်ပါသည်"
-                          : "None yet — add your experience below"}
-                      </span>
-                    ) : (
-                      completedSkills.map((id) => (
-                        <span
-                          key={id}
-                          className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200"
-                        >
-                          {SKILL_LABELS[id][lang]}
-                        </span>
-                      ))
-                    )}
+                  <div
+                    className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line max-w-[88%] shadow-sm ${
+                      isUser
+                        ? "bg-[#123955] text-white rounded-br-sm"
+                        : "bg-white text-heading border border-[#EFE2D2] rounded-tl-sm"
+                    }`}
+                  >
+                    {msg.text}
                   </div>
 
-                  <input
-                    value={extraSkills}
-                    onChange={(e) => setExtraSkills(e.target.value)}
-                    placeholder={
-                      lang === "my"
-                        ? "အခြားကျွမ်းကျင်မှု/စိတ်ဝင်စားမှု (ဥပမာ - မုန့်ဖုတ်၊ ဓာတ်ပုံ)"
-                        : "Extra skills or interests (e.g. baking, photography)..."
-                    }
-                    className="w-full rounded-xl bg-white border border-[#E3CCB4] px-3 py-2 text-xs text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B]"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleAnalyzeJobs}
-                    disabled={analyzeLoading}
-                    className="w-full py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center justify-center gap-1.5 hover:opacity-95 btn-tactile disabled:opacity-60"
-                  >
-                    {analyzeLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {analyzeLoading
-                        ? lang === "my"
-                          ? "စိစစ်နေပါသည်..."
-                          : "Analyzing skills..."
-                        : lang === "my"
-                        ? "ကျွမ်းကျင်မှုစိစစ်ပြီး အလုပ်ရှာရန်"
-                        : "Analyze Skills & Find Matching Jobs"}
-                    </span>
-                  </button>
-                </div>
-
-                {analyzeError && (
-                  <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
-                    {analyzeError}
-                  </p>
-                )}
-
-                {analyzeResult && (
-                  <div className="space-y-3 animate-view-enter">
-                    <div className="rounded-2xl bg-white border border-[#EEDBC6] p-3.5 space-y-2">
-                      <p className="text-xs text-heading leading-relaxed">
-                        {lang === "my"
-                          ? analyzeResult.summaryMy
-                          : analyzeResult.summaryEn}
-                      </p>
-                      <p className="text-[11px] font-semibold text-[#C84B0E] bg-[#FFF4E6] px-3 py-2 rounded-xl">
-                        {lang === "my"
-                          ? analyzeResult.nextStepMy
-                          : analyzeResult.nextStepEn}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      {analyzeResult.matches.map((m) => (
+                  {/* Inline Job Match Cards */}
+                  {msg.matches && msg.matches.length > 0 && (
+                    <div className="w-full max-w-[92%] space-y-2">
+                      {msg.matches.map((m) => (
                         <div
                           key={m.jobId}
-                          className="rounded-2xl bg-white border border-[#EFE2D2] p-3 space-y-2"
+                          className="rounded-2xl bg-white border border-[#EFE2D2] p-3 space-y-2 shadow-sm"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -538,19 +533,19 @@ export function FloatingNiNiAssistant({
                                 {m.employer} · {m.statedPay}
                               </p>
                             </div>
-                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFEBD6] text-[#B84309] tabular shrink-0">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFEBD6] text-[#B84309] tabular shrink-0">
                               {m.coveragePercent}%
                             </span>
                           </div>
-
                           <div className="h-1.5 rounded-full bg-[#F5E7D7] overflow-hidden">
                             <div
                               className="h-full rounded-full bg-action"
-                              style={{ width: `${Math.max(10, m.coveragePercent)}%` }}
+                              style={{
+                                width: `${Math.max(10, m.coveragePercent)}%`,
+                              }}
                             />
                           </div>
-
-                          <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <div className="flex items-center justify-between gap-2">
                             {m.missingSkills[0] ? (
                               <button
                                 type="button"
@@ -584,163 +579,70 @@ export function FloatingNiNiAssistant({
                         </div>
                       ))}
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ============ TAB 2: CREATE SKILL PASSPORT VIA AI CHATBOT Q&A ============ */}
-            {activeTab === "passport" && (
-              <div className="space-y-3.5">
-                {/* Pick Skill Topic */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {QA_SKILL_OPTIONS.map((opt, idx) => (
-                      <button
-                        key={opt.skillId}
-                        type="button"
-                        onClick={() => handleResetQa(idx)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                          selectedQaSkillIdx === idx
-                            ? "bg-[#123955] text-white border-[#123955]"
-                            : "bg-white text-[#5C4435] border-[#EEDBC6] hover:bg-[#FFF8EE]"
-                        }`}
-                      >
-                        {lang === "my" ? opt.my : opt.en}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleResetQa()}
-                    title="Restart Q&A"
-                    className="p-1.5 rounded-full bg-[#FFF1DF] text-[#B84309] hover:bg-[#FFE4C4] shrink-0"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Chat Transcript */}
-                <div className="space-y-2.5">
-                  {qaAnswers.map((turn, idx) => (
-                    <div key={idx} className="space-y-1.5">
-                      <div className="rounded-2xl rounded-tl-sm bg-[#FFF4E6] border border-[#F0D6BC] px-3.5 py-2.5 text-xs text-heading max-w-[92%]">
-                        <span className="font-bold text-[#C84B0E] mr-1">NiNi:</span>
-                        {turn.q}
-                      </div>
-                      <div className="flex justify-end">
-                        <div className="rounded-2xl rounded-br-sm bg-[#123955] text-white px-3.5 py-2 text-xs max-w-[88%]">
-                          {turn.a}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Current Question Prompt */}
-                  {!generatedPassport && !qaLoading && currentQuestion && (
-                    <div className="space-y-2.5">
-                      <div className="rounded-2xl rounded-tl-sm bg-[#FFF4E6] border border-[#F0D6BC] px-3.5 py-2.5 text-xs text-heading">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#C84B0E] mb-1">
-                          {lang === "my"
-                            ? `မေးခွန်း ${qaStep + 1} / ${currentQaTrack.questions.length}`
-                            : `Question ${qaStep + 1} of ${currentQaTrack.questions.length}`}
-                        </p>
-                        <p className="leading-relaxed">
-                          {lang === "my"
-                            ? currentQuestion.qMy
-                            : currentQuestion.qEn}
-                        </p>
-                      </div>
-
-                      {/* 1-Click Sample Answer for Easy Demo */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setQaInput(
-                            lang === "my"
-                              ? currentQuestion.sampleMy
-                              : currentQuestion.sampleEn
-                          )
-                        }
-                        className="text-[11px] font-semibold text-[#B84309] bg-white border border-[#EEDBC6] hover:bg-[#FFF8EE] px-3 py-1.5 rounded-full transition"
-                      >
-                        ✨{" "}
-                        {lang === "my"
-                          ? "နမူနာအဖြေ ထည့်ရန်"
-                          : "Use sample answer"}
-                      </button>
-
-                      <form
-                        onSubmit={handleSubmitQaAnswer}
-                        className="flex items-end gap-2"
-                      >
-                        <textarea
-                          rows={2}
-                          value={qaInput}
-                          onChange={(e) => setQaInput(e.target.value)}
-                          placeholder={
-                            lang === "my"
-                              ? "သင့်အဖြေကို ရေးပါ..."
-                              : "Type your answer..."
-                          }
-                          className="flex-1 rounded-2xl bg-white border border-[#E3CCB4] px-3 py-2 text-xs text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B] resize-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={!qaInput.trim()}
-                          aria-label="Send answer"
-                          className="w-9 h-9 rounded-full bg-action text-white flex items-center justify-center shrink-0 disabled:opacity-45 btn-tactile"
-                        >
-                          <Send className="w-4 h-4" />
-                        </button>
-                      </form>
-                    </div>
                   )}
 
-                  {qaLoading && (
-                    <div className="rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] p-4 flex items-center justify-center gap-2 text-xs font-semibold text-heading">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#C84B0E]" />
+                  {/* Inline Recommended Lesson Button */}
+                  {msg.recommendedSkillId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onOpenTaskBySkill(msg.recommendedSkillId!);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-action text-white text-xs font-semibold shadow-sm hover:opacity-95 btn-tactile"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
                       <span>
                         {lang === "my"
-                          ? "Skill Passport အမှတ်စစ်ဆေးနေပါသည်..."
-                          : "Grading Q&A & building Skill Passport..."}
+                          ? `${SKILL_LABELS[msg.recommendedSkillId].my} စတင်လေ့ကျင့်ရန်`
+                          : `Start ${SKILL_LABELS[msg.recommendedSkillId].en}`}
                       </span>
-                    </div>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   )}
 
-                  {qaError && (
-                    <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
-                      {qaError}
-                    </p>
-                  )}
-
-                  {/* Generated Skill Passport Preview + 1-Click Save */}
-                  {generatedPassport && (
-                    <div className="rounded-2xl bg-white border-2 border-[#E68A4C] p-4 space-y-3 animate-view-enter">
+                  {/* Inline AI-Analyzed Skill Passport Card */}
+                  {msg.passportEntry && (
+                    <div className="w-full max-w-[94%] rounded-2xl bg-white border-2 border-[#E68A4C] p-3.5 space-y-3 shadow-sm animate-view-enter">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
                             {lang === "my"
-                              ? "Skill Passport အဆင်သင့်ဖြစ်ပါပြီ"
-                              : "Skill Passport Entry Ready"}
+                              ? "AI စိစစ်ဖော်ထုတ်ပြီး Skill Passport"
+                              : "AI-Analyzed Skill Passport"}
                           </span>
-                          <h3 className="font-serif text-base font-semibold text-heading">
+                          <h3 className="font-serif text-sm font-semibold text-heading">
                             {lang === "my"
-                              ? generatedPassport.taskTitleMy
-                              : generatedPassport.taskTitle}
+                              ? msg.passportEntry.taskTitleMy
+                              : msg.passportEntry.taskTitle}
                           </h3>
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#FFEBD6] text-[#B84309] tabular shrink-0">
-                          {generatedPassport.score}/100
+                          {msg.passportEntry.score}/100
                         </span>
                       </div>
 
-                      <blockquote className="text-xs italic text-[#5C4435] pl-3 border-l-2 border-[#E2A878]">
-                        &ldquo;{generatedPassport.submittedSample}&rdquo;
+                      {/* Detected Skills */}
+                      {msg.passportEntry.detectedSkillIds &&
+                        msg.passportEntry.detectedSkillIds.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.passportEntry.detectedSkillIds.map((sid) => (
+                              <span
+                                key={sid}
+                                className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200"
+                              >
+                                ✓ {SKILL_LABELS[sid][lang]}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                      <blockquote className="text-[11px] italic text-[#5C4435] pl-2.5 border-l-2 border-[#E2A878]">
+                        &ldquo;{msg.passportEntry.submittedSample}&rdquo;
                       </blockquote>
 
                       <div className="space-y-1 pt-1 border-t border-[#F2E4D4]">
-                        {generatedPassport.rubric.map((r, i) => (
+                        {msg.passportEntry.rubric.map((r, i) => (
                           <div
                             key={i}
                             className="flex items-center justify-between text-[11px]"
@@ -755,14 +657,14 @@ export function FloatingNiNiAssistant({
                         ))}
                       </div>
 
-                      {passportSaved ? (
+                      {msg.passportSaved ? (
                         <button
                           type="button"
                           onClick={() => {
                             setOpen(false);
                             onOpenPassport();
                           }}
-                          className="w-full py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                          className="w-full py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                           <span>
@@ -774,13 +676,12 @@ export function FloatingNiNiAssistant({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            onSavePassportEntry(generatedPassport);
-                            setPassportSaved(true);
-                          }}
-                          className="w-full py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center justify-center gap-1.5 btn-tactile"
+                          onClick={() =>
+                            handleSaveEntryFromChat(msg.id, msg.passportEntry!)
+                          }
+                          className="w-full py-2 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center justify-center gap-1.5 btn-tactile"
                         >
-                          <BookMarked className="w-4 h-4" />
+                          <BookMarked className="w-3.5 h-3.5" />
                           <span>
                             {lang === "my"
                               ? "ကျွန်မ၏ Skill Passport တွင် သိမ်းရန်"
@@ -791,157 +692,103 @@ export function FloatingNiNiAssistant({
                     </div>
                   )}
                 </div>
+              );
+            })}
+
+            {/* Quick Suggestion Pills (shown when conversation is fresh & not in interview) */}
+            {messages.length <= 2 && interviewStep === null && !loading && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {QUICK_PROMPTS.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() =>
+                      chip.isInterview
+                        ? startPassportInterview()
+                        : handleSendChat(lang === "my" ? chip.my : chip.en)
+                    }
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition btn-tactile shadow-sm ${
+                      chip.isInterview
+                        ? "bg-[#FFEBD6] text-[#B84309] border border-[#F0CFA8] hover:bg-[#FFE0C2]"
+                        : "bg-white text-[#C84B0E] border border-[#EFE2D2] hover:bg-[#FFF4E6]"
+                    }`}
+                  >
+                    {chip.isInterview ? "✨ " : ""}
+                    {lang === "my" ? chip.my : chip.en}
+                  </button>
+                ))}
               </div>
             )}
 
-            {/* ============ TAB 3: CREATE PERSONALIZED LESSON PLAN ============ */}
-            {activeTab === "lesson" && (
-              <div className="space-y-3.5">
-                <form
-                  onSubmit={handleCreateLessonPlan}
-                  className="rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] p-3.5 space-y-3"
+            {/* 1-Click Sample Answer Pill during Skill Passport Interview */}
+            {currentInterviewQ && !loading && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInput(
+                      lang === "my"
+                        ? currentInterviewQ.sampleMy
+                        : currentInterviewQ.sampleEn
+                    )
+                  }
+                  className="text-[11px] font-semibold text-[#B84309] bg-white border border-[#EEDBC6] hover:bg-[#FFF4E6] px-3 py-1.5 rounded-full transition"
                 >
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-heading block">
-                      {lang === "my"
-                        ? "သင်ယူလိုသော ပန်းတိုင်"
-                        : "What would you like to learn?"}
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {LESSON_GOAL_PRESETS.map((g) => (
-                        <button
-                          key={g.en}
-                          type="button"
-                          onClick={() =>
-                            setLessonGoal(lang === "my" ? g.my : g.en)
-                          }
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                            lessonGoal === g.en || lessonGoal === g.my
-                              ? "bg-[#123955] text-white border-[#123955]"
-                              : "bg-white text-[#5C4435] border-[#EEDBC6] hover:bg-[#FFF4E6]"
-                          }`}
-                        >
-                          {lang === "my" ? g.my : g.en}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      value={lessonGoal}
-                      onChange={(e) => setLessonGoal(e.target.value)}
-                      placeholder={
-                        lang === "my"
-                          ? "သို့မဟုတ် သင်ယူလိုသည်ကို ရိုက်ထည့်ပါ..."
-                          : "Or type any custom skill goal..."
-                      }
-                      className="w-full rounded-xl bg-white border border-[#E3CCB4] px-3 py-2 text-xs text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B]"
-                    />
-                  </div>
+                  ✨ {lang === "my" ? "နမူနာအဖြေ ထည့်ရန်" : "Use sample answer"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInterviewStep(null)}
+                  className="text-[11px] font-medium text-[#7A5E4B] hover:text-heading px-2 py-1"
+                >
+                  {lang === "my" ? "အင်တာဗျူး ရပ်နားရန်" : "Exit interview"}
+                </button>
+              </div>
+            )}
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#5C4435]">
-                      {lang === "my" ? "တစ်နေ့တာအချိန်" : "Daily pace"}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {[15, 30, 60].map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setDailyMinutes(m)}
-                          className={`px-3 py-1 rounded-full text-[11px] font-semibold border tabular transition ${
-                            dailyMinutes === m
-                              ? "bg-[#FFEBD6] border-[#E68A4C] text-[#B84309]"
-                              : "bg-white border-[#EFE2D2] text-[#6B5446]"
-                          }`}
-                        >
-                          {m}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={lessonLoading || !lessonGoal.trim()}
-                    className="w-full py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center justify-center gap-1.5 hover:opacity-95 btn-tactile disabled:opacity-60"
-                  >
-                    {lessonLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {lessonLoading
-                        ? lang === "my"
-                          ? "သင်ခန်းစာအစီအစဉ် ရေးဆွဲနေပါသည်..."
-                          : "Creating lesson plan..."
-                        : lang === "my"
-                        ? "AI သင်ခန်းစာအစီအစဉ် ဖန်တီးရန်"
-                        : "Create AI Lesson Plan"}
-                    </span>
-                  </button>
-                </form>
-
-                {lessonError && (
-                  <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
-                    {lessonError}
-                  </p>
-                )}
-
-                {lessonPlan && (
-                  <div className="space-y-2.5 animate-view-enter">
-                    <div className="rounded-2xl bg-white border border-[#EEDBC6] p-3.5 space-y-1">
-                      <h3 className="font-serif text-base font-semibold text-heading">
-                        {lang === "my"
-                          ? lessonPlan.planTitleMy
-                          : lessonPlan.planTitleEn}
-                      </h3>
-                      <p className="text-xs text-[#6B5446] leading-relaxed">
-                        {lang === "my"
-                          ? lessonPlan.overviewMy
-                          : lessonPlan.overviewEn}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      {lessonPlan.days.map((d, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-2xl bg-white border border-[#EFE2D2] p-3 space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFEBD6] text-[#B84309]">
-                              {lang === "my" ? d.dayMy : d.day} · {d.duration}
-                            </span>
-                            {d.linkedSkillId && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpen(false);
-                                  onOpenTaskBySkill(d.linkedSkillId!);
-                                }}
-                                className="text-[11px] font-semibold text-brand-link hover:underline inline-flex items-center gap-0.5"
-                              >
-                                <span>
-                                  {lang === "my" ? "လေ့ကျင့်ရန်" : "Practice"}
-                                </span>
-                                <ArrowRight className="w-3 h-3" />
-                              </button>
-                            )}
-                          </div>
-                          <p className="text-xs font-bold text-heading">
-                            {lang === "my" ? d.titleMy : d.titleEn}
-                          </p>
-                          <p className="text-[11px] text-[#5C4435] leading-relaxed">
-                            {lang === "my" ? d.activityMy : d.activityEn}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            {loading && (
+              <div className="inline-flex items-center gap-2 rounded-2xl bg-white border border-[#EFE2D2] px-3.5 py-2 text-xs text-[#6B5446]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C84B0E]" />
+                <span>
+                  {lang === "my"
+                    ? "NiNi စဉ်းစားနေပါသည်..."
+                    : "NiNi is thinking..."}
+                </span>
               </div>
             )}
           </div>
+
+          {/* Free-Text Chat Input Bar (Always available!) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendChat(input);
+            }}
+            className="p-3 bg-white border-t border-[#EFE2D2] flex items-center gap-2 shrink-0"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                interviewStep !== null
+                  ? lang === "my"
+                    ? "သင့်အဖြေကို ရေးပါ..."
+                    : "Type your answer..."
+                  : lang === "my"
+                  ? "စာရေးရန်..."
+                  : "Ask NiNi anything..."
+              }
+              className="flex-1 rounded-full bg-[#FFFDF9] border border-[#E3CCB4] px-4 py-2.5 text-xs text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B]"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || loading}
+              aria-label="Send message"
+              className="w-10 h-10 rounded-full bg-action text-white flex items-center justify-center shrink-0 shadow-warm disabled:opacity-45 btn-tactile"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
         </aside>
       )}
     </>

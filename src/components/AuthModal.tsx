@@ -1,17 +1,45 @@
 "use client";
 
 import React, { useState } from "react";
-import { Lock, Mail, User, X } from "lucide-react";
+import { Briefcase, Building2, Lock, Mail, User, X } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useDialogA11y } from "@/lib/useDialogA11y";
-import { Language } from "@/lib/types";
+import { AccountRole, AuthUser, Language } from "@/lib/types";
 import { NiNiAvatar } from "./NiNiAvatar";
+
+const LOCAL_ACCOUNTS_KEY = "yn:local_accounts_v1";
+
+interface LocalAccountRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  role: AccountRole;
+}
+
+function loadLocalAccounts(): LocalAccountRecord[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAccounts(accounts: LocalAccountRecord[]) {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface AuthModalProps {
   lang: Language;
   reason?: string;
   onClose: () => void;
-  onSuccess: (user: { id: string; email: string; displayName: string }) => void;
+  onSuccess: (user: AuthUser) => void;
 }
 
 export function AuthModal({
@@ -21,6 +49,7 @@ export function AuthModal({
 }: AuthModalProps) {
   useDialogA11y(onClose);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
+  const [role, setRole] = useState<AccountRole>("seeker");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +62,9 @@ export function AuthModal({
     setError(null);
     setInfo(null);
 
-    if (!email.trim() || password.length < 6) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || password.length < 6) {
       setError(
         lang === "my"
           ? "အီးမေးလ်နှင့် စကားဝှက် (၆ လုံး+) ထည့်ပါ။"
@@ -44,11 +75,45 @@ export function AuthModal({
 
     const supabase = getSupabaseClient();
     if (!supabase) {
-      onSuccess({
-        id: `user-${Date.now()}`,
-        email: email.trim(),
-        displayName: displayName.trim() || email.split("@")[0],
-      });
+      const existingAccounts = loadLocalAccounts();
+      const existing = existingAccounts.find(
+        (acc) => acc.email.toLowerCase() === normalizedEmail
+      );
+      if (mode === "signin") {
+        if (existing) {
+          onSuccess(existing);
+          return;
+        }
+        const created: LocalAccountRecord = {
+          id: `local-${normalizedEmail}`,
+          email: normalizedEmail,
+          displayName: displayName.trim() || normalizedEmail.split("@")[0],
+          role,
+        };
+        saveLocalAccounts([...existingAccounts, created]);
+        onSuccess(created);
+        return;
+      }
+
+      const nextRecord: LocalAccountRecord = existing
+        ? {
+            ...existing,
+            displayName: displayName.trim() || existing.displayName,
+            role,
+          }
+        : {
+            id: `local-${normalizedEmail}`,
+            email: normalizedEmail,
+            displayName: displayName.trim() || normalizedEmail.split("@")[0],
+            role,
+          };
+      const updated = existing
+        ? existingAccounts.map((a) =>
+            a.email.toLowerCase() === normalizedEmail ? nextRecord : a
+          )
+        : [...existingAccounts, nextRecord];
+      saveLocalAccounts(updated);
+      onSuccess(nextRecord);
       return;
     }
 
@@ -56,11 +121,12 @@ export function AuthModal({
     try {
       if (mode === "signup") {
         const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: {
             data: {
-              display_name: displayName.trim() || email.split("@")[0],
+              display_name: displayName.trim() || normalizedEmail.split("@")[0],
+              role,
             },
           },
         });
@@ -69,8 +135,9 @@ export function AuthModal({
         if (data.session && data.user) {
           onSuccess({
             id: data.user.id,
-            email: data.user.email || email.trim(),
-            displayName: displayName.trim() || email.split("@")[0],
+            email: data.user.email || normalizedEmail,
+            displayName: displayName.trim() || normalizedEmail.split("@")[0],
+            role,
           });
         } else {
           setInfo(
@@ -83,7 +150,7 @@ export function AuthModal({
       } else {
         const { data, error: signInErr } =
           await supabase.auth.signInWithPassword({
-            email: email.trim(),
+            email: normalizedEmail,
             password,
           });
         if (signInErr) throw signInErr;
@@ -92,10 +159,15 @@ export function AuthModal({
             typeof data.user.user_metadata?.display_name === "string"
               ? data.user.user_metadata.display_name
               : data.user.email?.split("@")[0] || "Creator";
+          const metaRole: AccountRole =
+            data.user.user_metadata?.role === "employer"
+              ? "employer"
+              : "seeker";
           onSuccess({
             id: data.user.id,
-            email: data.user.email || email.trim(),
+            email: data.user.email || normalizedEmail,
             displayName: metaName,
+            role: metaRole,
           });
         }
       }
@@ -169,15 +241,49 @@ export function AuthModal({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === "signup" && (
-            <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">
-              <User className="w-4 h-4 text-brand-link shrink-0" />
-              <input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder={lang === "my" ? "အမည်" : "Your name"}
-                className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
-              />
-            </div>
+            <>
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-[#7A5E4B]">
+                  {lang === "my" ? "အကောင့်အမျိုးအစား ရွေးချယ်ပါ" : "Account role"}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRole("seeker")}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition ${
+                      role === "seeker"
+                        ? "bg-[#123955] text-white border-[#123955]"
+                        : "bg-white text-[#5C4435] border-[#E3CCB4] hover:bg-[#FFF8EE]"
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>{lang === "my" ? "အလုပ်ရှာဖွေသူ" : "Job Seeker"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole("employer")}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition ${
+                      role === "employer"
+                        ? "bg-action text-white border-transparent"
+                        : "bg-white text-[#5C4435] border-[#E3CCB4] hover:bg-[#FFF8EE]"
+                    }`}
+                  >
+                    <Building2 className="w-3.5 h-3.5" />
+                    <span>{lang === "my" ? "အလုပ်ရှင်" : "Employer"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">
+                <User className="w-4 h-4 text-brand-link shrink-0" />
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder={lang === "my" ? "အမည်" : "Your name"}
+                  className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
+                />
+              </div>
+            </>
           )}
 
           <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">

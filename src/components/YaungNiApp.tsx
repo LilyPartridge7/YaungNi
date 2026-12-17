@@ -42,6 +42,13 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { postJson } from "@/lib/postJson";
 import {
+  DEMO_USER_ID,
+  loadAccountData,
+  saveAccountData,
+} from "@/lib/accountStorage";
+import {
+  AccountRole,
+  AuthUser,
   CommunityComment,
   CommunityCreation,
   JobListing,
@@ -62,7 +69,10 @@ import { JobsTab, ScreeningLogEntry } from "./JobsTab";
 import { ExploreTab } from "./ExploreTab";
 import { CommunityTab } from "./CommunityTab";
 import { ProfileSettingsModal } from "./ProfileSettingsModal";
-import { FloatingNiNiAssistant } from "./FloatingNiNiAssistant";
+import {
+  FloatingNiNiAssistant,
+  NiNiExternalTrigger,
+} from "./FloatingNiNiAssistant";
 
 const FlowerGrowthCanvas = dynamic(
   () => import("./FlowerGrowthCanvas").then((m) => m.FlowerGrowthCanvas),
@@ -143,9 +153,9 @@ const WELCOME_EMOTIONS: Array<{
   },
 ];
 
-const LS_KEY_CREATIONS = "yaungni_community_posts_v2";
-const LS_KEY_SAVED_POSTS = "yaungni_saved_posts_v2";
-const LS_KEY_REACTIONS = "yaungni_reactions_v2";
+const LS_KEY_CREATIONS = "yaungni_community_posts_v3";
+const LS_KEY_SHARED_JOBS = "yaungni_shared_jobs_v1";
+const LS_KEY_LOCAL_AUTH = "yn:active_local_auth_v1";
 
 export function YaungNiApp() {
   const searchParams = useSearchParams();
@@ -157,45 +167,37 @@ export function YaungNiApp() {
   );
   const [activeTab, setActiveTab] = useState<TabId>("home");
 
-  const [profile, setProfile] = useLocalStorage<UserProfile>(
-    "yn:profile",
-    DEMO_MA_AYE_PROFILE
-  );
-  const [welcomePose, setWelcomePose] = useState<NiNiPose>("wave");
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const currentUserId = authUser?.id || DEMO_USER_ID;
 
+  // Per-account isolated state (reloaded whenever currentUserId changes!)
+  const [profile, setProfile] = useState<UserProfile>(DEMO_MA_AYE_PROFILE);
+  const [passport, setPassport] = useState<SkillPassportEntry[]>(
+    INITIAL_PASSPORT_ENTRIES
+  );
+  const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
+  const [applications, setApplications] = useState<SubmittedApplication[]>([]);
+  const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
+  const [userReactions, setUserReactions] = useState<
+    Record<string, ReactionType[]>
+  >({});
+  const [reportedJobIds, setReportedJobIds] = useState<string[]>([]);
+  const [screeningLog, setScreeningLog] = useState<ScreeningLogEntry[]>([]);
+  const hydratedAccountRef = useRef<string | null>(null);
+
+  const [welcomePose, setWelcomePose] = useState<NiNiPose>("wave");
   const [gardenPreviewStep, setGardenPreviewStep] = useState<number | null>(
     null
   );
   const [waterRippleKey, setWaterRippleKey] = useState<number>(0);
   const [growthReplayKey, setGrowthReplayKey] = useState<number>(0);
 
-  const [passport, setPassport] = useLocalStorage<SkillPassportEntry[]>(
-    "yn:passport",
-    INITIAL_PASSPORT_ENTRIES
-  );
+  // Shared marketplace & community feeds (visible across Employer & Job Seeker accounts)
   const [jobs, setJobs] = useState<JobListing[]>(INITIAL_JOBS);
   const [creations, setCreations] =
     useState<CommunityCreation[]>(LATEST_CREATIONS);
-  const [userReactions, setUserReactions] = useState<
-    Record<string, ReactionType[]>
-  >({});
-  const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
-  const [savedJobIds, setSavedJobIds] = useLocalStorage<string[]>(
-    "yn:saved",
-    []
-  );
-  const [applications, setApplications] = useLocalStorage<
-    SubmittedApplication[]
-  >("yn:apps", []);
-  const [reportedJobIds, setReportedJobIds] = useState<string[]>([]);
-  const [screeningLog, setScreeningLog] = useState<ScreeningLogEntry[]>([]);
   const [isLowEndDevice, setIsLowEndDevice] = useState(false);
 
-  const [authUser, setAuthUser] = useState<{
-    id: string;
-    email: string;
-    displayName: string;
-  } | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPostCreationModal, setShowPostCreationModal] = useState(false);
   const [editingPost, setEditingPost] = useState<CommunityCreation | null>(
@@ -204,6 +206,9 @@ export function YaungNiApp() {
   const [profileModalSection, setProfileModalSection] = useState<
     "settings" | "passport" | "posts" | "saved" | "applications" | null
   >(null);
+  const [niniTrigger, setNiniTrigger] = useState<NiNiExternalTrigger | null>(
+    null
+  );
 
   const [globalSearch, setGlobalSearch] = useState("");
   const [activeTask, setActiveTask] = useState<MicroTask | null>(null);
@@ -245,13 +250,77 @@ export function YaungNiApp() {
     return () => mq.removeEventListener("change", syncDevice);
   }, []);
 
-  // Hydrate Community localStorage state (merge latest bilingual fields for seeded posts)
+  // Load active local auth session (if Supabase is not configured)
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (supabase) return;
+    try {
+      const raw = localStorage.getItem(LS_KEY_LOCAL_AUTH);
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthUser;
+        if (parsed && parsed.id && parsed.email) {
+          setAuthUser(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Hydrate per-account isolated state whenever currentUserId changes!
+  useEffect(() => {
+    hydratedAccountRef.current = null;
+    const snap = loadAccountData(currentUserId, authUser);
+    setProfile(snap.profile);
+    setPassport(snap.passport);
+    setApplications(snap.applications);
+    setSavedJobIds(snap.savedJobIds);
+    setSavedPostIds(snap.savedPostIds);
+    setUserReactions(snap.userReactions);
+    setScreeningLog(snap.screeningLog);
+    setReportedJobIds(snap.reportedJobIds);
+    setGardenPreviewStep(null);
+    hydratedAccountRef.current = currentUserId;
+  }, [currentUserId, authUser]);
+
+  // Persist per-account isolated state whenever it changes (guarded by hydratedAccountRef)
+  useEffect(() => {
+    if (hydratedAccountRef.current !== currentUserId) return;
+    saveAccountData(currentUserId, {
+      profile,
+      passport,
+      applications,
+      savedJobIds,
+      savedPostIds,
+      userReactions,
+      screeningLog,
+      reportedJobIds,
+    });
+  }, [
+    currentUserId,
+    profile,
+    passport,
+    applications,
+    savedJobIds,
+    savedPostIds,
+    userReactions,
+    screeningLog,
+    reportedJobIds,
+  ]);
+
+  // Hydrate shared Community & Jobs localStorage state (merge latest bilingual fields for seeded posts)
   useEffect(() => {
     try {
-      const savedPosts = localStorage.getItem(LS_KEY_SAVED_POSTS);
-      if (savedPosts) setSavedPostIds(JSON.parse(savedPosts));
-      const savedReacts = localStorage.getItem(LS_KEY_REACTIONS);
-      if (savedReacts) setUserReactions(JSON.parse(savedReacts));
+      const localJobs = localStorage.getItem(LS_KEY_SHARED_JOBS);
+      if (localJobs) {
+        const parsedJobs = JSON.parse(localJobs);
+        if (Array.isArray(parsedJobs) && parsedJobs.length > 0) {
+          setJobs((prev) => {
+            const ids = new Set(parsedJobs.map((j: JobListing) => j.id));
+            return [...parsedJobs, ...prev.filter((j) => !ids.has(j.id))];
+          });
+        }
+      }
       const localCreations = localStorage.getItem(LS_KEY_CREATIONS);
       if (localCreations) {
         const parsed = JSON.parse(localCreations);
@@ -289,7 +358,18 @@ export function YaungNiApp() {
     fetch("/api/jobs")
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data.jobs) && data.jobs.length > 0) setJobs(data.jobs);
+        if (Array.isArray(data.jobs) && data.jobs.length > 0) {
+          setJobs((prev) => {
+            const customLocal = prev.filter((j) => !j.isSampleListing);
+            const serverIds = new Set(
+              data.jobs.map((j: JobListing) => j.id)
+            );
+            return [
+              ...customLocal.filter((j) => !serverIds.has(j.id)),
+              ...data.jobs,
+            ];
+          });
+        }
       })
       .catch(() => {});
 
@@ -314,31 +394,34 @@ export function YaungNiApp() {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
+    const mapSupabaseUser = (user: {
+      id: string;
+      email?: string;
+      user_metadata?: Record<string, unknown>;
+    }): AuthUser => {
+      const metaName =
+        typeof user.user_metadata?.display_name === "string"
+          ? user.user_metadata.display_name
+          : user.email?.split("@")[0] || "Creator";
+      const metaRole: AccountRole =
+        user.user_metadata?.role === "employer" ? "employer" : "seeker";
+      return {
+        id: user.id,
+        email: user.email || "",
+        displayName: metaName,
+        role: metaRole,
+      };
+    };
+
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
-        const metaName =
-          typeof data.user.user_metadata?.display_name === "string"
-            ? data.user.user_metadata.display_name
-            : data.user.email?.split("@")[0] || "Creator";
-        setAuthUser({
-          id: data.user.id,
-          email: data.user.email || "",
-          displayName: metaName,
-        });
+        setAuthUser(mapSupabaseUser(data.user));
       }
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        const metaName =
-          typeof session.user.user_metadata?.display_name === "string"
-            ? session.user.user_metadata.display_name
-            : session.user.email?.split("@")[0] || "Creator";
-        setAuthUser({
-          id: session.user.id,
-          email: session.user.email || "",
-          displayName: metaName,
-        });
+        setAuthUser(mapSupabaseUser(session.user));
       } else {
         setAuthUser(null);
       }
@@ -369,7 +452,6 @@ export function YaungNiApp() {
     window.location.href = "/?demo=1";
   };
 
-  const currentUserId = authUser?.id || "local-ma-aye";
   const currentAuthorName =
     authUser?.displayName || (lang === "my" ? profile.nameMy : profile.name);
   const userInitials =
@@ -460,6 +542,11 @@ export function YaungNiApp() {
   const handleSignOut = async () => {
     const supabase = getSupabaseClient();
     if (supabase) await supabase.auth.signOut();
+    try {
+      localStorage.removeItem(LS_KEY_LOCAL_AUTH);
+    } catch {
+      // ignore
+    }
     setAuthUser(null);
     showToast(lang === "my" ? "အကောင့်ထွက်ပြီးပါပြီ" : "Signed out");
   };
@@ -510,13 +597,24 @@ export function YaungNiApp() {
   const handleAssessmentComplete = (entry: SkillPassportEntry) => {
     setPassport((prev) => [
       entry,
-      ...prev.filter((p) => p.skillId !== entry.skillId),
+      ...prev.filter((p) =>
+        entry.mode === "ai_interview"
+          ? p.id !== entry.id
+          : p.skillId !== entry.skillId
+      ),
     ]);
-    if (entry.passed && !profile.completedSkillIds.includes(entry.skillId)) {
-      setProfile((prev) => ({
-        ...prev,
-        completedSkillIds: [...prev.completedSkillIds, entry.skillId],
-      }));
+    const unlockedSkills =
+      entry.detectedSkillIds && entry.detectedSkillIds.length > 0
+        ? Array.from(new Set([entry.skillId, ...entry.detectedSkillIds]))
+        : [entry.skillId];
+
+    if (entry.passed) {
+      setProfile((prev) => {
+        const merged = Array.from(
+          new Set([...prev.completedSkillIds, ...unlockedSkills])
+        );
+        return { ...prev, completedSkillIds: merged };
+      });
       setGardenPreviewStep(null);
       setWaterRippleKey((k) => k + 1);
       showToast(
@@ -527,8 +625,21 @@ export function YaungNiApp() {
     }
   };
 
+  const persistCustomJobs = (nextJobs: JobListing[]) => {
+    try {
+      const custom = nextJobs.filter((j) => !j.isSampleListing);
+      localStorage.setItem(LS_KEY_SHARED_JOBS, JSON.stringify(custom));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleJobPublished = async (newJob: JobListing) => {
-    setJobs((prev) => [newJob, ...prev]);
+    setJobs((prev) => {
+      const next = [newJob, ...prev];
+      persistCustomJobs(next);
+      return next;
+    });
     try {
       const res = await postJson<{ job?: JobListing }>(
         "/api/jobs",
@@ -536,9 +647,11 @@ export function YaungNiApp() {
         demoMode
       );
       if (res.job) {
-        setJobs((prev) =>
-          prev.map((j) => (j.id === newJob.id ? res.job! : j))
-        );
+        setJobs((prev) => {
+          const next = prev.map((j) => (j.id === newJob.id ? res.job! : j));
+          persistCustomJobs(next);
+          return next;
+        });
       }
     } catch {
       // Local state already updated
@@ -596,18 +709,12 @@ export function YaungNiApp() {
     setUserReactions((prev) => {
       const current = prev[postId] ?? [];
       const exists = current.includes(type);
-      const next = {
+      return {
         ...prev,
         [postId]: exists
           ? current.filter((r) => r !== type)
           : [...current, type],
       };
-      try {
-        localStorage.setItem(LS_KEY_REACTIONS, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
     });
   };
 
@@ -617,11 +724,6 @@ export function YaungNiApp() {
       ? savedPostIds.filter((id) => id !== postId)
       : [...savedPostIds, postId];
     setSavedPostIds(next);
-    try {
-      localStorage.setItem(LS_KEY_SAVED_POSTS, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
     showToast(
       isSaved
         ? lang === "my"
@@ -1115,16 +1217,25 @@ export function YaungNiApp() {
                 </div>
               </section>
 
-              {/* Latest Creations Photo Grid (Exact 01-Home.png) */}
+              {/* Latest Community Highlights Grid (Advice, Recommendations & Handmade Creations) */}
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-serif text-2xl font-semibold text-heading">
-                    {lang === "my" ? "လတ်တလော လက်မှုလက်ရာများ" : "Latest creations"}
-                  </h2>
+                  <div>
+                    <h2 className="font-serif text-2xl font-semibold text-heading">
+                      {lang === "my"
+                        ? "လတ်တလော Community ပို့စ်များ"
+                        : "Latest from Community"}
+                    </h2>
+                    <p className="text-xs text-[#6B5446] mt-0.5">
+                      {lang === "my"
+                        ? "အကြံဉာဏ်တောင်းခြင်း၊ Recommend ပေးခြင်းနှင့် လက်မှုလက်ရာများ"
+                        : "Advice, trusted recommendations, skill wins & handmade creations"}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab("community")}
-                    className="text-xs font-semibold text-[#C84B0E] inline-flex items-center gap-1 hover:underline"
+                    className="text-xs font-semibold text-[#C84B0E] inline-flex items-center gap-1 hover:underline shrink-0"
                   >
                     <span>{lang === "my" ? "အားလုံးကြည့်ရန်" : "View all"}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1134,6 +1245,10 @@ export function YaungNiApp() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {creations.slice(0, 3).map((item) => {
                     const saved = savedPostIds.includes(item.id);
+                    const captionText =
+                      lang === "my"
+                        ? item.captionMy || item.caption
+                        : item.caption;
                     return (
                       <article
                         key={item.id}
@@ -1148,7 +1263,12 @@ export function YaungNiApp() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <span className="text-3xl">{item.emoji}</span>
+                            <div className="p-4 flex flex-col justify-between h-full w-full">
+                              <span className="text-2xl">{item.emoji}</span>
+                              <p className="text-xs text-[#5C4435] line-clamp-3 leading-relaxed">
+                                {captionText}
+                              </p>
+                            </div>
                           )}
                           <button
                             type="button"
@@ -1294,24 +1414,26 @@ export function YaungNiApp() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#F2E4D4]">
                   <div className="rounded-2xl bg-emerald-50/60 border border-emerald-200/80 p-4 space-y-1">
                     <p className="text-xs font-bold text-emerald-900">
-                      Phase 1 — Live Today (MVP)
+                      {lang === "my"
+                        ? "အဆင့် ၁ — ယနေ့ အသုံးပြုနိုင်သော လုပ်ဆောင်ချက်များ (MVP)"
+                        : "Phase 1 — Live Today (MVP)"}
                     </p>
                     <p className="text-[11px] text-emerald-900/85 leading-relaxed">
-                      4 women-focused skill tracks (12 rubric-checked lessons),
-                      inspectable Skill Passport, deterministic skill-gap
-                      matching, Rule + AI upfront-fee screening, Women Employer
-                      Mode, and full-CRUD Community.
+                      {lang === "my"
+                        ? "အမျိုးသမီးများအတွက် သင်တန်းလမ်းကြောင်း ၄ ခု (လက်တွေ့သင်ခန်းစာ ၁၂ ခု)၊ NiNi AI အင်တာဗျူးနှင့် Skill Passport၊ ကျွမ်းကျင်မှုကိုက်ညီမှုစစ်ဆေးခြင်း၊ ကြိုတင်ငွေတောင်းခံမှု Rule + AI စိစစ်ရေး၊ အမျိုးသမီးအလုပ်ရှင်ကဏ္ဍနှင့် အကြံဉာဏ်/လက်ရာမျှဝေရာ Community။"
+                        : "4 women-focused skill tracks (12 rubric-checked lessons), AI-interview & inspectable Skill Passport, deterministic skill-gap matching, Rule + AI upfront-fee screening, Women Employer Mode, and full-CRUD Community."}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-[#FFF9F1] border border-[#EEDBC6] p-4 space-y-1">
                     <p className="text-xs font-bold text-heading">
-                      Phase 2 — Scale &amp; Safeguarding Roadmap
+                      {lang === "my"
+                        ? "အဆင့် ၂ — တိုးချဲ့မှုနှင့် လုံခြုံရေး ရှေ့လုပ်ငန်းစဉ်"
+                        : "Phase 2 — Scale & Safeguarding Roadmap"}
                     </p>
                     <p className="text-[11px] text-[#6B5446] leading-relaxed">
-                      Real eKYC &amp; verified employer onboarding, KBZPay /
-                      WavePay escrow, offline PWA lesson packs, Cloud Myanmar
-                      voice mentor, and in-person caregiving only after
-                      professional safeguarding review.
+                      {lang === "my"
+                        ? "တရားဝင် eKYC နှင့် အလုပ်ရှင်အတည်ပြုစနစ်၊ KBZPay / WavePay လုံခြုံသောငွေပေးချေမှု၊ အင်တာနက်မလိုဘဲ လေ့လာနိုင်မည့် Offline PWA သင်ခန်းစာများ၊ မြန်မာဘာသာ AI အသံလမ်းညွှန်နှင့် ဘေးကင်းရေးစစ်ဆေးပြီးမှသာ ဖွင့်လှစ်မည့် လူကိုယ်တိုင်စောင့်ရှောက်မှုအလုပ်များ။"
+                        : "Real eKYC & verified employer onboarding, KBZPay / WavePay escrow, offline PWA lesson packs, Cloud Myanmar voice mentor, and in-person caregiving only after professional safeguarding review."}
                     </p>
                   </div>
                 </div>
@@ -1684,6 +1806,8 @@ export function YaungNiApp() {
         {activeTab === "jobs" && (
           <JobsTab
             lang={lang}
+            currentUserId={currentUserId}
+            accountRole={authUser?.role ?? profile.accountRole ?? "seeker"}
             profile={profile}
             authorName={currentAuthorName}
             jobs={jobs}
@@ -1824,12 +1948,23 @@ export function YaungNiApp() {
           lang={lang}
           onClose={() => setShowAuthModal(false)}
           onSuccess={(user) => {
+            if (!getSupabaseClient()) {
+              try {
+                localStorage.setItem(LS_KEY_LOCAL_AUTH, JSON.stringify(user));
+              } catch {
+                // ignore
+              }
+            }
             setAuthUser(user);
             setShowAuthModal(false);
             showToast(
               lang === "my"
-                ? `ကြိုဆိုပါတယ် ${user.displayName}`
-                : `Welcome, ${user.displayName}`
+                ? `ကြိုဆိုပါတယ် ${user.displayName} (${
+                    user.role === "employer" ? "အလုပ်ရှင်" : "အလုပ်ရှာဖွေသူ"
+                  })`
+                : `Welcome, ${user.displayName} (${
+                    user.role === "employer" ? "Employer" : "Job Seeker"
+                  })`
             );
           }}
         />
@@ -1877,6 +2012,12 @@ export function YaungNiApp() {
           onClose={() => setProfileModalSection(null)}
           onUpdateProfile={handleUpdateProfile}
           onCopyPassportLink={handleCopyPassportLink}
+          onStartPassportInterview={() =>
+            setNiniTrigger((prev) => ({
+              mode: "passport_interview",
+              seq: (prev?.seq ?? 0) + 1,
+            }))
+          }
           onEditPost={(post) => {
             setEditingPost(post);
             setShowPostCreationModal(true);
@@ -1886,12 +2027,14 @@ export function YaungNiApp() {
         />
       )}
 
-      {/* FLOATING NINI AI ASSISTANT (Skill/Job Match, Q&A Skill Passport, Lesson Plan) */}
+      {/* FLOATING NINI AI CONVERSATIONAL CHATBOT + SKILL PASSPORT INTERVIEW */}
       <FloatingNiNiAssistant
         lang={lang}
         demoMode={demoMode}
+        userName={currentAuthorName}
         completedSkills={completedSkills}
         jobs={jobs}
+        externalTrigger={niniTrigger}
         onSavePassportEntry={handleAssessmentComplete}
         onOpenJobs={() => setActiveTab("jobs")}
         onOpenTaskBySkill={handleOpenTaskBySkill}

@@ -638,6 +638,73 @@ export const INITIAL_JOBS: JobListing[] = [
 
 export const LATEST_CREATIONS: CommunityCreation[] = [
   {
+    id: "c-adv-1",
+    title: "Advice needed: Handling last-minute COD cancellations?",
+    titleMy: "အကြံဉာဏ်တောင်းချင်ပါတယ် — COD အော်ဒါ ရုတ်တရက်ဖျက်ရင် ဘယ်လိုကိုင်တွယ်ကြလဲ?",
+    creator: "Khin Lay • Hlaing, Yangon",
+    creatorMy: "ခင်လေး • လှိုင်၊ ရန်ကုန်",
+    price: "Seeking Advice",
+    priceMy: "အကြံဉာဏ်တောင်း",
+    tag: "Advice",
+    caption:
+      "I just started taking home-baked snack pre-orders on Facebook. Yesterday a customer cancelled 2 hours before delivery. How do experienced sellers politely ask for a small confirmation or handle this without losing trust?",
+    captionMy:
+      "အိမ်လုပ်မုန့်လေးတွေ Facebook မှာ ကြိုတင်အော်ဒါစလက်ခံနေပါတယ်။ မနေ့က ပို့ခါနီး ၂ နာရီအလိုမှ အော်ဒါဖျက်သွားလို့ အခက်အခဲဖြစ်သွားတယ်။ အတွေ့အကြုံရှိတဲ့ အစ်မတွေ ဖောက်သည်စိတ်မခုအောင် ဘယ်လိုစည်းကမ်းလေးထားကြသလဲ အကြံပေးပါဦးရှင့်။",
+    emoji: "💬",
+    createdAt: "1h ago",
+    createdAtMy: "လွန်ခဲ့သော ၁ နာရီ",
+    reactions: { heart: 18, bloom: 11, spark: 9 },
+    comments: [
+      {
+        id: "cm-adv-1",
+        author: "Thiri Bakes • Yangon",
+        authorMy: "သီရိ မုန့်ဆိုင် • ရန်ကုန်",
+        text: "I send a polite reminder message the evening before ('Confirming your order for tomorrow 2–5 PM!') and ask for 50% KBZPay deposit only for orders above 20,000 MMK.",
+        textMy: "မပို့ခင် တစ်ညအလိုမှာ ယဉ်ကျေးစွာ အော်ဒါပြန်အတည်ပြုစာပို့ပါတယ်။ ၂၀,၀၀၀ ကျပ်အထက် အော်ဒါတွေကိုပဲ ၅၀% ကြိုတင်ငွေလွှဲခိုင်းတာ အဆင်အပြေဆုံးပါပဲရှင့်။",
+        createdAt: "35m ago",
+        createdAtMy: "လွန်ခဲ့သော ၃၅ မိနစ်",
+      },
+      {
+        id: "cm-adv-2",
+        author: "May Weaves • Mandalay",
+        authorMy: "မေ လက်ရက် • မန္တလေး",
+        text: "Writing your clear pre-order cutoff time in the caption really helps! YAUNG NI's Pre-Order Policy lesson has a great template.",
+        textMy: "Caption ထဲမှာ အော်ဒါပိတ်ချိန်နဲ့ ဖျက်သိမ်းချိန်ကို ကြိုရေးထားရင် အများကြီးသက်သာပါတယ်။ ရောင်နီရဲ့ Pre-Order သင်ခန်းစာထဲက နမူနာလေး အရမ်းကောင်းတယ်။",
+        createdAt: "18m ago",
+        createdAtMy: "လွန်ခဲ့သော ၁၈ မိနစ်",
+      },
+    ],
+  },
+  {
+    id: "c-rec-1",
+    title: "Recommendation: Affordable kraft cake boxes & free photo app",
+    titleMy: "Recommend ပေးချင်ပါတယ် — ဈေးသက်သာတဲ့ မုန့်ဘူးဆိုင်နဲ့ ဖုန်းဓာတ်ပုံပြင် App",
+    creator: "Ei Mon • Sanchaung, Yangon",
+    creatorMy: "အိမွန် • စမ်းချောင်း၊ ရန်ကုန်",
+    price: "Recommendation",
+    priceMy: "အကြံပြုချက်",
+    tag: "Recommend",
+    caption:
+      "For sisters starting a home bakery or craft shop: kraft window boxes from Bogyoke/Theingyi packaging stalls cost ~320 MMK each in packs of 50, and Snapseed (free, no watermark) makes morning window-light photos look studio-clean!",
+    captionMy:
+      "အိမ်တွင်းမုန့်ဆိုင်နဲ့ လက်မှုဆိုင်စဖွင့်မယ့် ညီမလေးတွေအတွက် Recommend ပေးချင်ပါတယ်။ သိမ်ကြီးဈေးထုပ်ပိုးပစ္စည်းဆိုင်တွေမှာ Kraft မုန့်ဘူး ၅၀ ပါတစ်ထုပ်ဝယ်ရင် တစ်ဘူး ၃၂၀ ကျပ်လောက်ပဲကျပါတယ်။ ဓာတ်ပုံအတွက် Snapseed (အခမဲ့) သုံးပြီး မနက်ခင်းနေရောင်နဲ့ရိုက်ရင် အရမ်းလှပါတယ်ရှင့်။",
+    emoji: "🌟",
+    createdAt: "3h ago",
+    createdAtMy: "လွန်ခဲ့သော ၃ နာရီ",
+    reactions: { heart: 27, bloom: 16, spark: 14 },
+    comments: [
+      {
+        id: "cm-rec-1",
+        author: "Clay by Hnin • Yangon",
+        authorMy: "နှင်း ကြွေထည် • ရန်ကုန်",
+        text: "Thank you for sharing this! Saved me hours of searching for boxes.",
+        textMy: "မျှဝေပေးလို့ ကျေးဇူးအများကြီးတင်ပါတယ်ရှင့်! ဘူးဆိုင်ရှာနေတာနဲ့ အတော်ပဲ။",
+        createdAt: "2h ago",
+        createdAtMy: "လွန်ခဲ့သော ၂ နာရီ",
+      },
+    ],
+  },
+  {
     id: "c1",
     title: "Vanilla cupcake box",
     titleMy: "ဗနီလာကပ်ကိတ်ဘူး",
@@ -795,6 +862,35 @@ export const LATEST_CREATIONS: CommunityCreation[] = [
     createdAtMy: "လွန်ခဲ့သော ၂ ရက်",
     reactions: { heart: 15, bloom: 7, spark: 5 },
     comments: [],
+  },
+  {
+    id: "c-win-1",
+    title: "Landed my first 2-hour/day remote Online Shop Assistant role!",
+    titleMy: "Skill Passport နဲ့ ပထမဆုံး အိမ်မှလုပ်ရတဲ့ အွန်လိုင်းဆိုင်အကူအလုပ် ရခဲ့ပါပြီ!",
+    creator: "Phyu Sin • Mandalay",
+    creatorMy: "ဖြူစင် • မန္တလေး",
+    price: "Skill Win",
+    priceMy: "အောင်မြင်မှု",
+    tag: "Skill Win",
+    caption:
+      "After a 3-year caregiving break I had no updated CV. I completed 3 micro-skills in 15-minute nap-time blocks, generated my Skill Passport, and got hired by a women-owned bakery page with zero fees!",
+    captionMy:
+      "ကလေးထိန်းရင်း ၃ နှစ်လောက် အလုပ်နားထားတော့ CV အသစ်မရှိခဲ့ပါဘူး။ ကလေးအိပ်ချိန် ၁၅ မိနစ်စီနဲ့ သင်ခန်းစာ ၃ ခုပြီးအောင်လုပ်ပြီး Skill Passport နဲ့လျှောက်လိုက်တာ ကြိုတင်ငွေလုံးဝမလိုဘဲ အမျိုးသမီးပိုင် မုန့်ဆိုင်အကူအလုပ် ရခဲ့ပါပြီရှင့်!",
+    emoji: "🌸",
+    createdAt: "2d ago",
+    createdAtMy: "လွန်ခဲ့သော ၂ ရက်",
+    reactions: { heart: 31, bloom: 22, spark: 18 },
+    comments: [
+      {
+        id: "cm-win-1",
+        author: "Su Su • Sanchaung",
+        authorMy: "စုစု • စမ်းချောင်း",
+        text: "So inspiring! Congratulations Phyu Sin — this gives me confidence to finish my Skill Passport too.",
+        textMy: "အရမ်းအားတက်စရာကောင်းပါတယ်! ဂုဏ်ယူပါတယ် မဖြူစင် — ကျွန်မလည်း Skill Passport ပြီးအောင်ဆက်လုပ်ဖို့ အားရှိသွားပြီ။",
+        createdAt: "1d ago",
+        createdAtMy: "လွန်ခဲ့သော ၁ ရက်",
+      },
+    ],
   },
 ];
 

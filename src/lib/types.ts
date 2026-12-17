@@ -19,12 +19,22 @@ export type SkillId =
 
 export type DeviceType = "smartphone" | "laptop";
 
+export type AccountRole = "seeker" | "employer";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: AccountRole;
+}
+
 export interface UserProfile {
   name: string;
   nameMy: string;
   bio: string;
   bioMy: string;
   isDemoProfile: boolean;
+  accountRole?: AccountRole;
   dailyTotalMinutes: number;
   uninterruptedBlockMinutes: number;
   device: DeviceType;
@@ -81,9 +91,10 @@ export interface SkillTrack {
 export interface SkillPassportEntry {
   id: string;
   skillId: SkillId;
+  detectedSkillIds?: SkillId[];
   taskTitle: string;
   taskTitleMy: string;
-  mode: "independent_assessment";
+  mode: "independent_assessment" | "ai_interview";
   isPreSeededDemo?: boolean;
   submittedSample: string;
   score: number;

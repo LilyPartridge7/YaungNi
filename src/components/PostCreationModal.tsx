@@ -29,11 +29,12 @@ interface PostCreationModalProps {
 }
 
 const CATEGORIES = [
+  { id: "Advice", my: "အကြံဉာဏ်တောင်း", icon: HeartHandshake, emoji: "💬" },
+  { id: "Recommend", my: "အကြံပြုချက်", icon: Sparkles, emoji: "🌟" },
   { id: "Skill Win", my: "အောင်မြင်မှု", icon: Award, emoji: "🌸" },
   { id: "Online Shop", my: "အွန်လိုင်းဆိုင်", icon: ShoppingBag, emoji: "🛍️" },
   { id: "Baking", my: "မုန့်ဖုတ်", icon: CakeSlice, emoji: "🧁" },
   { id: "Crafts", my: "လက်မှု", icon: Scissors, emoji: "🧶" },
-  { id: "Advice", my: "အကြံဉာဏ်", icon: HeartHandshake, emoji: "💛" },
   { id: "Photo", my: "ဓာတ်ပုံ", icon: Camera, emoji: "📷" },
   { id: "Art", my: "အနုပညာ", icon: Palette, emoji: "🎨" },
 ];
@@ -148,10 +149,24 @@ export function PostCreationModal({
       titleMy: title.trim(),
       creator: authorName,
       creatorMy: authorName,
-      price: price.trim() || (tag === "Skill Win" ? "Skill Win" : "Community"),
+      price:
+        price.trim() ||
+        (tag === "Advice"
+          ? "Seeking Advice"
+          : tag === "Recommend"
+          ? "Recommendation"
+          : tag === "Skill Win"
+          ? "Skill Win"
+          : "Community"),
       priceMy:
         price.trim() ||
-        (tag === "Skill Win" ? "Skill အောင်မြင်မှု" : "အသိုင်းအဝိုင်း"),
+        (tag === "Advice"
+          ? "အကြံဉာဏ်တောင်း"
+          : tag === "Recommend"
+          ? "အကြံပြုချက်"
+          : tag === "Skill Win"
+          ? "အောင်မြင်မှု"
+          : "အသိုင်းအဝိုင်း"),
       tag,
       caption: caption.trim(),
       captionMy: caption.trim(),
@@ -352,7 +367,15 @@ export function PostCreationModal({
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder={
-              lang === "my"
+              tag === "Advice"
+                ? lang === "my"
+                  ? "ခေါင်းစဉ်တို (ရွေးချယ်နိုင် — ဥပမာ - ဈေးနှုန်းမေးခွန်း)"
+                  : "Topic badge (optional, e.g. Pricing Question)"
+                : tag === "Recommend"
+                ? lang === "my"
+                  ? "Recommend တံဆိပ် (ရွေးချယ်နိုင် — ဥပမာ - ဘူးဆိုင်အကြံပြု)"
+                  : "Recommendation badge (optional, e.g. Yangon Packaging)"
+                : lang === "my"
                 ? "ဈေးနှုန်း သို့မဟုတ် Tag (ဥပမာ - 8,500 MMK / 92/100)"
                 : "Price or badge tag (optional, e.g. 8,500 MMK or 92/100)"
             }
@@ -364,7 +387,15 @@ export function PostCreationModal({
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder={
-              lang === "my"
+              tag === "Advice"
+                ? lang === "my"
+                  ? "သိချင်သော အကြံဉာဏ် သို့မဟုတ် ကြုံတွေ့နေရသော အခက်အခဲကို ရေးမေးပါ..."
+                  : "Describe what advice or feedback you'd love from the community..."
+                : tag === "Recommend"
+                ? lang === "my"
+                  ? "အခြားအမျိုးသမီးများအတွက် အသုံးဝင်မည့် ဆိုင်၊ App သို့မဟုတ် နည်းလမ်းကို မျှဝေပါ..."
+                  : "Share a trusted supplier, free tool, or tip you recommend..."
+                : lang === "my"
                 ? "သင့်အတွေ့အကြုံ၊ လက်ရာ သို့မဟုတ် အားပေးစကား မျှဝေပါ..."
                 : "Share your progress, product details, or encouragement for other women..."
             }

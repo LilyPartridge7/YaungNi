@@ -22,6 +22,7 @@ import {
 import { FLAGSHIP_SKILL_IDS, SKILL_LABELS } from "@/lib/catalog";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import {
+  AuthUser,
   CommunityCreation,
   Language,
   SkillPassportEntry,
@@ -33,7 +34,7 @@ import { NiNiAvatar } from "./NiNiAvatar";
 interface ProfileSettingsModalProps {
   lang: Language;
   profile: UserProfile;
-  authUser: { id: string; email: string; displayName: string } | null;
+  authUser: AuthUser | null;
   passport: SkillPassportEntry[];
   myPosts: CommunityCreation[];
   savedPosts: CommunityCreation[];
@@ -42,6 +43,7 @@ interface ProfileSettingsModalProps {
   onClose: () => void;
   onUpdateProfile: (updates: Partial<UserProfile>) => void;
   onCopyPassportLink: () => void;
+  onStartPassportInterview: () => void;
   onEditPost: (post: CommunityCreation) => void;
   onDeletePost: (postId: string) => void;
   onToggleSavePost: (postId: string) => void;
@@ -59,6 +61,7 @@ export function ProfileSettingsModal({
   onClose,
   onUpdateProfile,
   onCopyPassportLink,
+  onStartPassportInterview,
   onEditPost,
   onDeletePost,
   onToggleSavePost,
@@ -321,7 +324,13 @@ export function ProfileSettingsModal({
               authUser?.displayName ||
               (lang === "my" ? profile.nameMy : profile.name);
             const holderBio = lang === "my" ? profile.bioMy : profile.bio;
-            const verifiedSkillIds = new Set(passport.map((e) => e.skillId));
+            const verifiedSkillIds = new Set(
+              passport.flatMap((e) =>
+                e.detectedSkillIds && e.detectedSkillIds.length > 0
+                  ? [e.skillId, ...e.detectedSkillIds]
+                  : [e.skillId]
+              )
+            );
 
             return (
               <div className="space-y-5">
@@ -432,6 +441,38 @@ export function ProfileSettingsModal({
                   </div>
                 </div>
 
+                {/* AI Chatbot Skill Passport Interview CTA */}
+                <div className="rounded-2xl bg-white border-2 border-[#F0CFA8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-heading flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-[#C84B0E]" />
+                      <span>
+                        {lang === "my"
+                          ? "NiNi AI နှင့် မေးခွန်းဖြေပြီး Skill Passport ဖော်ထုတ်ရန်"
+                          : "Discover & Build Your Skill Passport with NiNi AI"}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-[#6B5446] leading-relaxed">
+                      {lang === "my"
+                        ? "Skill တစ်ခုချင်းစီ ရွေးနေစရာမလိုဘဲ NiNi AI က မေးခွန်း ၄ ခုမေးပြီး သင့်လက်တွေ့ကျွမ်းကျင်မှုများကို Analyze လုပ်ကာ Skill Passport ဖော်ထုတ်ပေးပါမည်။"
+                        : "Instead of picking one skill at a time, chat with NiNi AI through 4 quick questions to analyze your real-life experience and generate your Skill Passport."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onStartPassportInterview();
+                    }}
+                    className="shrink-0 px-4 py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center justify-center gap-1.5 hover:opacity-95 btn-tactile"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {lang === "my" ? "AI အင်တာဗျူး စတင်ရန်" : "Start AI Interview"}
+                    </span>
+                  </button>
+                </div>
+
                 {/* Verified Work Samples Section */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#7A5E4B]">
@@ -439,6 +480,21 @@ export function ProfileSettingsModal({
                       ? `စစ်ဆေးပြီး လက်တွေ့နမူနာများ (${passport.length})`
                       : `Verified Practice Work Samples (${passport.length})`}
                   </h4>
+
+                  {passport.length === 0 && (
+                    <div className="rounded-2xl bg-[#FFF8EE] border border-[#EEDBC6] p-6 text-center space-y-2">
+                      <p className="text-sm font-semibold text-heading">
+                        {lang === "my"
+                          ? "Skill Passport မှတ်တမ်း မရှိသေးပါ"
+                          : "No Skill Passport entries yet"}
+                      </p>
+                      <p className="text-xs text-[#6B5446]">
+                        {lang === "my"
+                          ? "အပေါ်ရှိ AI အင်တာဗျူး ခလုတ်ကိုနှိပ်ပြီး NiNi နှင့် စကားပြောကာ သင့် Skill Passport ကို ဖန်တီးနိုင်ပါသည်။"
+                          : "Click Start AI Interview above to chat with NiNi and generate your first Skill Passport entry."}
+                      </p>
+                    </div>
+                  )}
 
                   {passport.map((entry) => (
                     <article
@@ -451,8 +507,13 @@ export function ProfileSettingsModal({
                             {lang === "my" ? entry.taskTitleMy : entry.taskTitle}
                           </h4>
                           <p className="text-xs text-[#5C4435]">
-                            {SKILL_LABELS[entry.skillId][lang]} ·{" "}
-                            {entry.assessedAt}
+                            {entry.detectedSkillIds &&
+                            entry.detectedSkillIds.length > 0
+                              ? entry.detectedSkillIds
+                                  .map((sid) => SKILL_LABELS[sid][lang])
+                                  .join(" · ")
+                              : SKILL_LABELS[entry.skillId][lang]}{" "}
+                            · {entry.assessedAt}
                           </p>
                           <span
                             className={`inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${
