@@ -161,10 +161,7 @@ export function YaungNiApp() {
   const searchParams = useSearchParams();
   const [lang, setLang] = useLocalStorage<Language>("yn:lang", "en");
   const [demoMode, setDemoMode] = useState<boolean>(false);
-  const [hasOnboarded, setHasOnboarded] = useLocalStorage<boolean>(
-    "yn:onboarded",
-    false
-  );
+  const [hasOnboarded, setHasOnboarded] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabId>("home");
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
