@@ -26,7 +26,6 @@ import {
   ShoppingBag,
   Sparkles,
   Sprout,
-  Store,
   Users,
 } from "lucide-react";
 import {
@@ -548,6 +547,36 @@ export function YaungNiApp() {
     showToast(lang === "my" ? "အကောင့်ထွက်ပြီးပါပြီ" : "Signed out");
   };
 
+  const navigateToTab = (tab: TabId) => {
+    setShowPostCreationModal(false);
+    setEditingPost(null);
+    setShowEmployerModal(false);
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const openPostCreationPage = (post: CommunityCreation | null = null) => {
+    setShowEmployerModal(false);
+    setProfileModalSection(null);
+    setEditingPost(post);
+    setShowPostCreationModal(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const openEmployerPostPage = () => {
+    setShowPostCreationModal(false);
+    setEditingPost(null);
+    setProfileModalSection(null);
+    setShowEmployerModal(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const handleEnterWorkspace = (
     targetTab: TabId = "home",
     openCreatePost = false
@@ -555,8 +584,7 @@ export function YaungNiApp() {
     setHasOnboarded(true);
     setActiveTab(targetTab);
     if (openCreatePost) {
-      setEditingPost(null);
-      setShowPostCreationModal(true);
+      openPostCreationPage(null);
     }
   };
 
@@ -954,7 +982,7 @@ export function YaungNiApp() {
           {/* Left: Logo + Desktop Horizontal Nav */}
           <div className="flex items-center gap-7 lg:gap-9">
             <button
-              onClick={() => setActiveTab("home")}
+              onClick={() => navigateToTab("home")}
               aria-label="YAUNG NI Home"
               className="shrink-0 flex items-center"
             >
@@ -970,12 +998,15 @@ export function YaungNiApp() {
               aria-label="Primary Navigation"
             >
               {navItems.map((item) => {
-                const active = activeTab === item.id;
+                const active =
+                  activeTab === item.id &&
+                  !showPostCreationModal &&
+                  !showEmployerModal;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => navigateToTab(item.id)}
                     className={`relative py-2 text-sm font-semibold transition ${
                       active
                         ? "text-[#C84B0E]"
@@ -997,7 +1028,7 @@ export function YaungNiApp() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (globalSearch.trim()) setActiveTab("explore");
+                if (globalSearch.trim()) navigateToTab("explore");
               }}
               className="hidden md:flex items-center gap-2 rounded-full bg-[#FFF4E6] border border-[#F0DEC9] px-4 py-2 w-56 xl:w-64 focus-within:border-[#E65A0B] transition"
             >
@@ -1016,18 +1047,7 @@ export function YaungNiApp() {
 
             <button
               type="button"
-              onClick={() => {
-                setActiveTab("community");
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFEBD6] hover:bg-[#FFE0C2] text-[#B84309] text-xs font-semibold transition btn-tactile"
-            >
-              <Store className="w-3.5 h-3.5" />
-              <span>{lang === "my" ? "ကျွန်မဆိုင်" : "My Shop"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("community")}
+              onClick={() => navigateToTab("community")}
               aria-label="Messages"
               title={lang === "my" ? "မက်ဆေ့ချ်များ" : "Messages"}
               className="hidden sm:flex w-9 h-9 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#123955] items-center justify-center relative transition"
@@ -1119,6 +1139,58 @@ export function YaungNiApp() {
 
       {/* MAIN CONTENT STAGE */}
       <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-28 lg:pb-14">
+        {/* ================= DEDICATED FULL-PAGE VIEWS (No Popups) ================= */}
+        {showPostCreationModal ? (
+          <PostCreationModal
+            lang={lang}
+            authorId={currentUserId}
+            authorName={currentAuthorName}
+            isSupabaseAuth={Boolean(authUser && !authUser.id.startsWith("user-"))}
+            editingPost={editingPost}
+            onClose={() => {
+              setShowPostCreationModal(false);
+              setEditingPost(null);
+            }}
+            onSaved={(savedItem, isEdit) => {
+              const next = isEdit
+                ? creations.map((c) => (c.id === savedItem.id ? savedItem : c))
+                : [savedItem, ...creations];
+              persistCreations(next);
+              showToast(
+                isEdit
+                  ? lang === "my"
+                    ? "ပို့စ်ပြင်ဆင်ပြီးပါပြီ"
+                    : "Post updated"
+                  : lang === "my"
+                  ? "Community တွင် တင်ပြီးပါပြီ"
+                  : "Published to Community"
+              );
+            }}
+          />
+        ) : showEmployerModal ? (
+          <EmployerPostModal
+            lang={lang}
+            demoMode={demoMode}
+            onClose={() => setShowEmployerModal(false)}
+            onJobPublished={handleJobPublished}
+            onScreeningRecorded={(entry) => {
+              setScreeningLog((prev) => [
+                {
+                  id: `scr-${Date.now()}`,
+                  title: entry.title,
+                  employer: entry.employer,
+                  result: entry.result,
+                  checkedAt: new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                },
+                ...prev,
+              ]);
+            }}
+          />
+        ) : (
+          <>
         {/* ================= TAB 1: HOME (01_Home.png + Women Empowerment Roadmap) ================= */}
         {activeTab === "home" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start animate-view-enter">
@@ -1823,7 +1895,7 @@ export function YaungNiApp() {
               );
             }}
             onOpenTaskBySkill={handleOpenTaskBySkill}
-            onOpenEmployerModal={() => setShowEmployerModal(true)}
+            onOpenEmployerModal={openEmployerPostPage}
             onOpenPassport={() => setProfileModalSection("passport")}
             onSubmitApplication={handleSubmitApplication}
           />
@@ -1838,14 +1910,8 @@ export function YaungNiApp() {
             creations={creations}
             userReactions={userReactions}
             savedPostIds={savedPostIds}
-            onCreatePost={() => {
-              setEditingPost(null);
-              setShowPostCreationModal(true);
-            }}
-            onEditPost={(post) => {
-              setEditingPost(post);
-              setShowPostCreationModal(true);
-            }}
+            onCreatePost={() => openPostCreationPage(null)}
+            onEditPost={(post) => openPostCreationPage(post)}
             onDeletePost={handleDeletePost}
             onToggleReaction={handleToggleReaction}
             onToggleSavePost={handleToggleSavePost}
@@ -1856,6 +1922,8 @@ export function YaungNiApp() {
             }
           />
         )}
+          </>
+        )}
       </main>
 
       {/* MOBILE FLOATING BOTTOM NAV (< lg) */}
@@ -1865,12 +1933,15 @@ export function YaungNiApp() {
       >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active =
+            activeTab === item.id &&
+            !showPostCreationModal &&
+            !showEmployerModal;
           if (item.id === "grow") {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab("grow")}
+                onClick={() => navigateToTab("grow")}
                 className="flex flex-col items-center -mt-6 btn-tactile"
                 aria-label="My Garden"
               >
@@ -1890,7 +1961,7 @@ export function YaungNiApp() {
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => navigateToTab(item.id)}
               className={`min-w-[48px] flex flex-col items-center gap-0.5 py-1 ${
                 active ? "text-[#C84B0E]" : "text-[#7A5E4B]"
               }`}
@@ -1912,30 +1983,6 @@ export function YaungNiApp() {
           demoMode={demoMode}
           onClose={() => setActiveTask(null)}
           onAssessmentComplete={handleAssessmentComplete}
-        />
-      )}
-
-      {showEmployerModal && (
-        <EmployerPostModal
-          lang={lang}
-          demoMode={demoMode}
-          onClose={() => setShowEmployerModal(false)}
-          onJobPublished={handleJobPublished}
-          onScreeningRecorded={(entry) => {
-            setScreeningLog((prev) => [
-              {
-                id: `scr-${Date.now()}`,
-                title: entry.title,
-                employer: entry.employer,
-                result: entry.result,
-                checkedAt: new Date().toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
-              },
-              ...prev,
-            ]);
-          }}
         />
       )}
 
@@ -1966,35 +2013,6 @@ export function YaungNiApp() {
         />
       )}
 
-      {showPostCreationModal && (
-        <PostCreationModal
-          lang={lang}
-          authorId={currentUserId}
-          authorName={currentAuthorName}
-          isSupabaseAuth={Boolean(authUser && !authUser.id.startsWith("user-"))}
-          editingPost={editingPost}
-          onClose={() => {
-            setShowPostCreationModal(false);
-            setEditingPost(null);
-          }}
-          onSaved={(savedItem, isEdit) => {
-            const next = isEdit
-              ? creations.map((c) => (c.id === savedItem.id ? savedItem : c))
-              : [savedItem, ...creations];
-            persistCreations(next);
-            showToast(
-              isEdit
-                ? lang === "my"
-                  ? "ပို့စ်ပြင်ဆင်ပြီးပါပြီ"
-                  : "Post updated"
-                : lang === "my"
-                ? "Community တွင် တင်ပြီးပါပြီ"
-                : "Published to Community"
-            );
-          }}
-        />
-      )}
-
       {profileModalSection && (
         <ProfileSettingsModal
           lang={lang}
@@ -2015,8 +2033,7 @@ export function YaungNiApp() {
             }))
           }
           onEditPost={(post) => {
-            setEditingPost(post);
-            setShowPostCreationModal(true);
+            openPostCreationPage(post);
           }}
           onDeletePost={handleDeletePost}
           onToggleSavePost={handleToggleSavePost}

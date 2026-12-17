@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  ArrowLeft,
   Award,
   Bookmark,
   CakeSlice,
@@ -19,7 +20,6 @@ import {
   Settings,
   ShoppingBag,
   Trash2,
-  X,
 } from "lucide-react";
 import { CommunityCreation, Language, ReactionType } from "@/lib/types";
 
@@ -95,20 +95,41 @@ export function CommunityTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Expanded comments & per-post draft input
-  const [openCommentsPostIds, setOpenCommentsPostIds] = useState<string[]>([]);
+  // Dedicated page sub-views instead of inline dropdowns or popups
+  const [activeSubView, setActiveSubView] = useState<
+    | { type: "feed" }
+    | { type: "comments"; postId: string }
+    | { type: "message"; postId: string }
+  >({ type: "feed" });
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>(
     {}
-  );
-
-  // Direct Message Modal state
-  const [messageTarget, setMessageTarget] = useState<CommunityCreation | null>(
-    null
   );
   const [messageDraft, setMessageDraft] = useState("");
   const [sentMessages, setSentMessages] = useState<
     Record<string, Array<{ id: string; text: string; time: string }>>
   >({});
+
+  const scrollToTop = () => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const openCommentsPage = (postId: string) => {
+    setActiveSubView({ type: "comments", postId });
+    scrollToTop();
+  };
+
+  const openMessagePage = (postId: string) => {
+    setMessageDraft("");
+    setActiveSubView({ type: "message", postId });
+    scrollToTop();
+  };
+
+  const backToFeed = () => {
+    setActiveSubView({ type: "feed" });
+    scrollToTop();
+  };
 
   const isOwnedByCurrentUser = (item: CommunityCreation) => {
     if (item.userId && item.userId === currentUserId) return true;
@@ -163,14 +184,6 @@ export function CommunityTab({
       .map((s) => s[0]?.toUpperCase())
       .join("") || "YN";
 
-  const toggleComments = (postId: string) => {
-    setOpenCommentsPostIds((prev) =>
-      prev.includes(postId)
-        ? prev.filter((id) => id !== postId)
-        : [...prev, postId]
-    );
-  };
-
   const handleCommentSubmit = (e: React.FormEvent, postId: string) => {
     e.preventDefault();
     const text = (commentDrafts[postId] || "").trim();
@@ -179,21 +192,22 @@ export function CommunityTab({
     setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
   };
 
-  const handleSendDirectMessage = (e: React.FormEvent) => {
+  const handleSendDirectMessage = (
+    e: React.FormEvent,
+    target: CommunityCreation
+  ) => {
     e.preventDefault();
-    if (!messageTarget || !messageDraft.trim()) return;
+    if (!messageDraft.trim()) return;
     const creatorLabel =
-      lang === "my"
-        ? messageTarget.creatorMy || messageTarget.creator
-        : messageTarget.creator;
+      lang === "my" ? target.creatorMy || target.creator : target.creator;
     const time = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
     setSentMessages((prev) => ({
       ...prev,
-      [messageTarget.id]: [
-        ...(prev[messageTarget.id] ?? []),
+      [target.id]: [
+        ...(prev[target.id] ?? []),
         { id: `msg-${Date.now()}`, text: messageDraft.trim(), time },
       ],
     }));
@@ -213,6 +227,448 @@ export function CommunityTab({
           "Love your work — congratulations on your progress!",
           "How much is delivery within Yangon?",
         ];
+
+  // ==================== DEDICATED POST DETAIL & COMMENTS PAGE ====================
+  if (activeSubView.type === "comments") {
+    const post = creations.find((c) => c.id === activeSubView.postId);
+    if (!post) {
+      return (
+        <div className="space-y-4 animate-view-enter">
+          <button
+            type="button"
+            onClick={backToFeed}
+            className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>
+              {lang === "my" ? "Community သို့ ပြန်သွားရန်" : "Back to Community"}
+            </span>
+          </button>
+          <div className="rounded-3xl bg-white border border-[#EFE2D2] p-10 text-center">
+            <p className="font-serif text-xl font-semibold text-heading">
+              {lang === "my" ? "ပို့စ်မတွေ့ရှိပါ" : "Post not found"}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const Icon = getCategoryIcon(post.tag);
+    const isOwner = isOwnedByCurrentUser(post);
+    const saved = savedPostIds.includes(post.id);
+    const myReacts = userReactions[post.id] ?? [];
+    const liked = myReacts.includes("heart");
+    const likeCount = (post.reactions?.heart ?? 1) + (liked ? 1 : 0);
+    const comments = post.comments ?? [];
+    const displayCaption =
+      lang === "my" ? post.captionMy || post.caption : post.caption;
+    const displayCreator =
+      lang === "my" ? post.creatorMy || post.creator : post.creator;
+    const displayPrice =
+      lang === "my" ? post.priceMy || post.price : post.price;
+    const displayTime =
+      lang === "my"
+        ? post.createdAtMy || post.createdAt || "မကြာသေးမီ"
+        : post.createdAt || "Recently";
+
+    return (
+      <div className="space-y-6 animate-view-enter">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <button
+              type="button"
+              onClick={backToFeed}
+              className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline mb-2"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>
+                {lang === "my"
+                  ? "Community သို့ ပြန်သွားရန်"
+                  : "Back to Community"}
+              </span>
+            </button>
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-heading tracking-[-0.02em]">
+              {lang === "my" ? post.titleMy : post.title}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#6B5446] mt-1">
+              {displayCreator}
+              {isOwner ? (lang === "my" ? " (သင်)" : " (You)") : ""} ·{" "}
+              {displayTime}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Full Post Card */}
+          <article className="lg:col-span-6 rounded-3xl bg-white border border-[#EFE2D2] shadow-card overflow-hidden">
+            <div
+              className={`${
+                post.imageUrl ? "h-64 sm:h-72" : "h-40"
+              } bg-gradient-to-br from-[#FFF3D4] via-[#FFE6CC] to-[#FDEBD8] px-5 py-4 flex flex-col justify-between relative overflow-hidden`}
+            >
+              {post.imageUrl && (
+                <>
+                  <img
+                    src={post.imageUrl}
+                    alt={lang === "my" ? post.titleMy : post.title}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/35" />
+                </>
+              )}
+
+              <div className="flex items-center justify-between gap-2 z-10">
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/95 text-heading border border-[#F0D6BC]">
+                  {getLocalizedTag(post.tag, lang)}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {isOwner && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onEditPost(post)}
+                        aria-label="Edit post"
+                        className="w-8 h-8 rounded-full bg-white/95 text-heading hover:bg-[#123955] hover:text-white flex items-center justify-center transition btn-tactile"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeletePost(post.id);
+                          backToFeed();
+                        }}
+                        aria-label="Delete post"
+                        className="w-8 h-8 rounded-full bg-white/95 text-red-700 hover:bg-red-600 hover:text-white flex items-center justify-center transition btn-tactile"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onToggleSavePost(post.id)}
+                    aria-label="Save post"
+                    className={`w-8 h-8 rounded-full flex items-center justify-center transition btn-tactile ${
+                      saved
+                        ? "bg-[#E65A0B] text-white shadow-sm"
+                        : "bg-white/95 text-[#7A5E4B] hover:text-[#E65A0B]"
+                    }`}
+                  >
+                    <Bookmark
+                      className={`w-4 h-4 ${saved ? "fill-current" : ""}`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-end justify-between z-10">
+                {!post.imageUrl ? (
+                  <div className="w-12 h-12 rounded-2xl bg-white/95 border border-[#F0D6BC] flex items-center justify-center text-[#C84B0E] shadow-sm">
+                    <Icon className="w-6 h-6 stroke-[1.7]" />
+                  </div>
+                ) : (
+                  <div />
+                )}
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/95 text-brand-link tabular shadow-sm">
+                  {displayPrice}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {displayCaption && (
+                <p className="text-sm text-[#5C4435] leading-relaxed">
+                  {displayCaption}
+                </p>
+              )}
+
+              <div className="pt-3 border-t border-[#F2E4D4] flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onToggleReaction(post.id, "heart")}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition btn-tactile tabular ${
+                    liked
+                      ? "bg-[#FFEBD6] border-[#E68A4C] text-[#C84B0E]"
+                      : "bg-[#FFFDF9] border-[#EFE2D2] text-[#6B5446] hover:bg-[#FFF8EE]"
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${liked ? "fill-current" : ""}`}
+                  />
+                  <span>
+                    {likeCount} {lang === "my" ? "ကြိုက်နှစ်သက်" : "Likes"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openMessagePage(post.id)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#FFF4E6] border border-[#F0D6BC] text-[#B84309] hover:bg-[#FFEBD6] transition btn-tactile"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>
+                    {lang === "my"
+                      ? `${displayCreator} ထံ မက်ဆေ့ချ်ပို့ရန်`
+                      : `Message ${displayCreator}`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          {/* Right: Full Comments Discussion Panel */}
+          <section className="lg:col-span-6 rounded-3xl bg-white border border-[#EFE2D2] shadow-card p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-[#F2E4D4] pb-3">
+              <h2 className="font-serif text-xl font-semibold text-heading inline-flex items-center gap-2">
+                <MessageCircle className="w-5 h-5 text-[#C84B0E]" />
+                <span>
+                  {lang === "my" ? "မှတ်ချက်များ" : "Comments"} (
+                  {comments.length})
+                </span>
+              </h2>
+            </div>
+
+            {comments.length === 0 ? (
+              <div className="rounded-2xl bg-[#FFF9F1] border border-[#EEDBC6] p-8 text-center">
+                <p className="text-sm text-[#7A5E4B]">
+                  {lang === "my"
+                    ? "မှတ်ချက်မရှိသေးပါ — ပထမဆုံး အားပေးစကား ရေးသားလိုက်ပါ!"
+                    : "No comments yet — be the first to cheer her on!"}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                {comments.map((cm) => (
+                  <div
+                    key={cm.id}
+                    className="rounded-2xl bg-[#FFFBF5] border border-[#EFE2D2] px-4 py-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-heading">
+                        {lang === "my" ? cm.authorMy || cm.author : cm.author}
+                      </span>
+                      <span className="text-[#8A6D5A]">
+                        {lang === "my"
+                          ? cm.createdAtMy || cm.createdAt
+                          : cm.createdAt}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#5C4435] leading-relaxed">
+                      {lang === "my" ? cm.textMy || cm.text : cm.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => handleCommentSubmit(e, post.id)}
+              className="pt-2 border-t border-[#F2E4D4] space-y-3"
+            >
+              <textarea
+                rows={3}
+                value={commentDrafts[post.id] ?? ""}
+                onChange={(e) =>
+                  setCommentDrafts((prev) => ({
+                    ...prev,
+                    [post.id]: e.target.value,
+                  }))
+                }
+                placeholder={
+                  lang === "my"
+                    ? "အားပေးစကား သို့မဟုတ် အကြံပြုချက် မှတ်ချက်ရေးပါ..."
+                    : "Write a supportive comment or advice..."
+                }
+                className="w-full rounded-2xl bg-[#FFFDF9] border border-[#E3CCB4] px-4 py-3 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B] resize-none"
+              />
+              <button
+                type="submit"
+                disabled={!(commentDrafts[post.id] || "").trim()}
+                className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-2 disabled:opacity-45"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {lang === "my" ? "မှတ်ချက်ပေးပို့ရန်" : "Post Comment"}
+                </span>
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DEDICATED DIRECT MESSAGE PAGE ====================
+  if (activeSubView.type === "message") {
+    const target = creations.find((c) => c.id === activeSubView.postId);
+    if (!target) {
+      return (
+        <div className="space-y-4 animate-view-enter">
+          <button
+            type="button"
+            onClick={backToFeed}
+            className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>
+              {lang === "my" ? "Community သို့ ပြန်သွားရန်" : "Back to Community"}
+            </span>
+          </button>
+        </div>
+      );
+    }
+
+    const displayCreator =
+      lang === "my" ? target.creatorMy || target.creator : target.creator;
+    const displayPrice =
+      lang === "my" ? target.priceMy || target.price : target.price;
+    const thread = sentMessages[target.id] ?? [];
+
+    return (
+      <div className="space-y-6 animate-view-enter">
+        <div>
+          <button
+            type="button"
+            onClick={backToFeed}
+            className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline mb-2"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>
+              {lang === "my"
+                ? "Community သို့ ပြန်သွားရန်"
+                : "Back to Community"}
+            </span>
+          </button>
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-heading tracking-[-0.02em]">
+            {lang === "my" ? "မက်ဆေ့ချ်ပို့ရန်" : "Message"} · {displayCreator}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#6B5446] mt-1">
+            {lang === "my" ? target.titleMy : target.title}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Maker & Post Context Card */}
+          <aside className="lg:col-span-4 rounded-3xl bg-white border border-[#EFE2D2] shadow-card overflow-hidden">
+            {target.imageUrl && (
+              <img
+                src={target.imageUrl}
+                alt={lang === "my" ? target.titleMy : target.title}
+                className="w-full h-44 object-cover"
+              />
+            )}
+            <div className="p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FFF4E6] text-[#B84309] border border-[#F0D6BC]">
+                  {getLocalizedTag(target.tag, lang)}
+                </span>
+                <span className="text-xs font-bold text-brand-link tabular">
+                  {displayPrice}
+                </span>
+              </div>
+              <h2 className="font-serif text-lg font-semibold text-heading">
+                {lang === "my" ? target.titleMy : target.title}
+              </h2>
+              <p className="text-xs text-[#6B5446] leading-relaxed">
+                {lang === "my"
+                  ? target.captionMy || target.caption
+                  : target.caption}
+              </p>
+              <button
+                type="button"
+                onClick={() => openCommentsPage(target.id)}
+                className="w-full py-2.5 rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] text-xs font-semibold text-heading hover:bg-[#FFEBD6] transition btn-tactile inline-flex items-center justify-center gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#C84B0E]" />
+                <span>
+                  {lang === "my"
+                    ? `မှတ်ချက်များကြည့်ရန် (${(target.comments ?? []).length})`
+                    : `View Comments (${(target.comments ?? []).length})`}
+                </span>
+              </button>
+            </div>
+          </aside>
+
+          {/* Right: Dedicated Message Thread & Composer */}
+          <section className="lg:col-span-8 rounded-3xl bg-white border border-[#EFE2D2] shadow-card p-6 space-y-5">
+            <div className="min-h-[200px] max-h-[360px] overflow-y-auto rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] p-4 space-y-3 flex flex-col justify-end">
+              {thread.length === 0 ? (
+                <div className="text-center py-8 space-y-1">
+                  <Mail className="w-7 h-7 text-[#C84B0E] mx-auto opacity-75" />
+                  <p className="text-sm font-semibold text-heading">
+                    {lang === "my"
+                      ? `${displayCreator} နှင့် စကားစပြောပါ`
+                      : `Start a conversation with ${displayCreator}`}
+                  </p>
+                  <p className="text-xs text-[#7A5E4B]">
+                    {lang === "my"
+                      ? "အောက်ပါ အမြန်မေးခွန်းများကို နှိပ်၍ သို့မဟုတ် ကိုယ်တိုင်ရေးသား၍ ပေးပို့နိုင်ပါသည်။"
+                      : "Pick a quick message below or write your own note."}
+                  </p>
+                </div>
+              ) : (
+                thread.map((m) => (
+                  <div key={m.id} className="flex flex-col items-end gap-0.5">
+                    <div className="rounded-2xl rounded-br-sm bg-[#123955] text-white text-sm px-4 py-2.5 max-w-[85%]">
+                      {m.text}
+                    </div>
+                    <span className="text-[11px] text-[#8A6D5A]">{m.time}</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* 1-Click Quick Presets */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-[#7A5E4B]">
+                {lang === "my" ? "အမြန်မေးမြန်းရန်" : "Quick message"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {quickMessagePresets.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setMessageDraft(preset)}
+                    className="text-left text-xs px-3.5 py-2 rounded-full bg-[#FFFDF9] border border-[#EEDBC6] text-[#5C4435] hover:bg-[#FFF4E6] transition btn-tactile"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => handleSendDirectMessage(e, target)}
+              className="space-y-3"
+            >
+              <textarea
+                rows={3}
+                value={messageDraft}
+                onChange={(e) => setMessageDraft(e.target.value)}
+                placeholder={
+                  lang === "my"
+                    ? "မက်ဆေ့ချ်ရေးသားပါ..."
+                    : "Write your message..."
+                }
+                className="w-full rounded-2xl bg-[#FFFDF9] border border-[#E3CCB4] px-4 py-3 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B] resize-none"
+              />
+              <button
+                type="submit"
+                disabled={!messageDraft.trim()}
+                className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+                <span>
+                  {lang === "my" ? "မက်ဆေ့ချ်ပို့ရန်" : "Send Message"}
+                </span>
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-view-enter">
@@ -373,7 +829,6 @@ export function CommunityTab({
             const likeCount =
               (item.reactions?.heart ?? 1) + (liked ? 1 : 0);
             const comments = item.comments ?? [];
-            const commentsOpen = openCommentsPostIds.includes(item.id);
             const displayCaption =
               lang === "my" ? item.captionMy || item.caption : item.caption;
             const displayCreator =
@@ -562,12 +1017,8 @@ export function CommunityTab({
 
                     <button
                       type="button"
-                      onClick={() => toggleComments(item.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition btn-tactile tabular ${
-                        commentsOpen
-                          ? "bg-[#123955] border-[#123955] text-white"
-                          : "bg-[#FFFDF9] border-[#EFE2D2] text-[#6B5446] hover:bg-[#FFF8EE]"
-                      }`}
+                      onClick={() => openCommentsPage(item.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition btn-tactile tabular bg-[#FFFDF9] border-[#EFE2D2] text-[#6B5446] hover:bg-[#FFF8EE]"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>
@@ -579,183 +1030,16 @@ export function CommunityTab({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setMessageTarget(item);
-                      setMessageDraft("");
-                    }}
+                    onClick={() => openMessagePage(item.id)}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#FFF4E6] border border-[#F0D6BC] text-[#B84309] hover:bg-[#FFEBD6] transition btn-tactile"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     <span>{lang === "my" ? "မက်ဆေ့ချ်" : "Message"}</span>
                   </button>
                 </div>
-
-                {/* Expandable Bilingual Comments Section */}
-                {commentsOpen && (
-                  <div className="px-4 py-3.5 bg-[#FFFBF5] border-t border-[#F2E4D4] space-y-3 animate-view-enter">
-                    {comments.length === 0 ? (
-                      <p className="text-xs text-[#7A5E4B] text-center py-2">
-                        {lang === "my"
-                          ? "မှတ်ချက်မရှိသေးပါ — ပထမဆုံး အားပေးစကား ရေးသားလိုက်ပါ!"
-                          : "No comments yet — be the first to cheer her on!"}
-                      </p>
-                    ) : (
-                      <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
-                        {comments.map((cm) => (
-                          <div
-                            key={cm.id}
-                            className="rounded-2xl bg-white border border-[#EFE2D2] px-3 py-2 space-y-0.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="font-semibold text-heading">
-                                {lang === "my"
-                                  ? cm.authorMy || cm.author
-                                  : cm.author}
-                              </span>
-                              <span className="text-[#8A6D5A]">
-                                {lang === "my"
-                                  ? cm.createdAtMy || cm.createdAt
-                                  : cm.createdAt}
-                              </span>
-                            </div>
-                            <p className="text-xs text-[#5C4435] leading-relaxed">
-                              {lang === "my" ? cm.textMy || cm.text : cm.text}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <form
-                      onSubmit={(e) => handleCommentSubmit(e, item.id)}
-                      className="flex items-center gap-2"
-                    >
-                      <input
-                        value={commentDrafts[item.id] ?? ""}
-                        onChange={(e) =>
-                          setCommentDrafts((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.value,
-                          }))
-                        }
-                        placeholder={
-                          lang === "my"
-                            ? "မှတ်ချက်ရေးရန်..."
-                            : "Write a supportive comment..."
-                        }
-                        className="flex-1 rounded-full bg-white border border-[#E3CCB4] px-3.5 py-2 text-xs text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B]"
-                      />
-                      <button
-                        type="submit"
-                        disabled={!(commentDrafts[item.id] || "").trim()}
-                        aria-label={
-                          lang === "my" ? "မှတ်ချက်ပို့ရန်" : "Send comment"
-                        }
-                        className="w-8 h-8 rounded-full bg-action text-white flex items-center justify-center shrink-0 disabled:opacity-45 btn-tactile"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                      </button>
-                    </form>
-                  </div>
-                )}
               </article>
             );
           })}
-        </div>
-      )}
-
-      {/* Direct Message Modal */}
-      {messageTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
-          onClick={(e) => e.target === e.currentTarget && setMessageTarget(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dm-modal-title"
-            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-4 animate-view-enter"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2
-                  id="dm-modal-title"
-                  className="font-serif text-lg font-semibold text-heading truncate"
-                >
-                  {lang === "my" ? "မက်ဆေ့ချ်ပို့ရန်" : "Message Maker"} ·{" "}
-                  {lang === "my"
-                    ? messageTarget.creatorMy || messageTarget.creator
-                    : messageTarget.creator}
-                </h2>
-                <p className="text-xs text-[#6B5446] truncate">
-                  {lang === "my" ? messageTarget.titleMy : messageTarget.title}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMessageTarget(null)}
-                aria-label="Close"
-                className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Sent thread in this session */}
-            {(sentMessages[messageTarget.id] ?? []).length > 0 && (
-              <div className="space-y-2 max-h-40 overflow-y-auto rounded-2xl bg-[#FFF8EE] border border-[#EFE2D2] p-3">
-                {(sentMessages[messageTarget.id] ?? []).map((m) => (
-                  <div key={m.id} className="flex flex-col items-end gap-0.5">
-                    <div className="rounded-2xl rounded-br-sm bg-[#123955] text-white text-xs px-3.5 py-2 max-w-[85%]">
-                      {m.text}
-                    </div>
-                    <span className="text-[10px] text-[#8A6D5A]">{m.time}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* 1-Click Quick Presets */}
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold text-[#7A5E4B]">
-                {lang === "my" ? "အမြန်မေးမြန်းရန်" : "Quick message"}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {quickMessagePresets.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setMessageDraft(preset)}
-                    className="text-left text-[11px] px-3 py-1.5 rounded-full bg-white border border-[#EEDBC6] text-[#5C4435] hover:bg-[#FFF8EE] transition"
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <form onSubmit={handleSendDirectMessage} className="space-y-3">
-              <textarea
-                rows={3}
-                value={messageDraft}
-                onChange={(e) => setMessageDraft(e.target.value)}
-                placeholder={
-                  lang === "my"
-                    ? "မက်ဆေ့ချ်ရေးသားပါ..."
-                    : "Write your message..."
-                }
-                className="w-full rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B] resize-none"
-              />
-              <button
-                type="submit"
-                disabled={!messageDraft.trim()}
-                className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Send className="w-4 h-4" />
-                <span>{lang === "my" ? "မက်ဆေ့ချ်ပို့ရန်" : "Send Message"}</span>
-              </button>
-            </form>
-          </div>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import {
+  ArrowLeft,
   Award,
   CakeSlice,
   Camera,
@@ -12,10 +13,8 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
-  X,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase";
-import { useDialogA11y } from "@/lib/useDialogA11y";
 import { CommunityCreation, Language } from "@/lib/types";
 
 interface PostCreationModalProps {
@@ -80,7 +79,6 @@ export function PostCreationModal({
   onClose,
   onSaved,
 }: PostCreationModalProps) {
-  useDialogA11y(onClose);
   const isEdit = Boolean(editingPost);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -223,44 +221,39 @@ export function PostCreationModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="post-creation-title"
-        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2
-              id="post-creation-title"
-              className="font-serif text-xl font-semibold text-heading"
-            >
-              {isEdit
-                ? lang === "my"
-                  ? "ပို့စ်ပြင်ဆင်ရန်"
-                  : "Edit Community Post"
-                : lang === "my"
-                ? "Community ပို့စ်တင်ရန်"
-                : "New Community Post"}
-            </h2>
-            <p className="text-xs text-[#5C4435]">
-              {lang === "my" ? "တင်သူ" : "Posting as"} · {authorName}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <div className="max-w-2xl mx-auto space-y-6 animate-view-enter">
+      <div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline mb-2"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>
+            {lang === "my"
+              ? "Community သို့ ပြန်သွားရန်"
+              : "Back to Community"}
+          </span>
+        </button>
+        <h1
+          id="post-creation-title"
+          className="font-serif text-3xl sm:text-4xl font-semibold text-heading tracking-[-0.02em]"
+        >
+          {isEdit
+            ? lang === "my"
+              ? "ပို့စ်ပြင်ဆင်ရန်"
+              : "Edit Community Post"
+            : lang === "my"
+            ? "Community ပို့စ်အသစ်တင်ရန်"
+            : "New Community Post"}
+        </h1>
+        <p className="text-sm text-[#6B5446] mt-1">
+          {lang === "my" ? "တင်သူ" : "Posting as"} · {authorName}
+        </p>
+      </div>
 
-        <form onSubmit={handlePublish} className="space-y-3.5">
+      <div className="rounded-3xl bg-white border border-[#EFE2D2] shadow-card p-6 sm:p-8 space-y-5">
+        <form onSubmit={handlePublish} className="space-y-4">
           {/* Category visual pills */}
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((cat) => {
@@ -408,24 +401,33 @@ export function PostCreationModal({
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading || uploadingPhoto}
-            className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-1.5 disabled:opacity-60"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>
-              {loading
-                ? "..."
-                : isEdit
-                ? lang === "my"
-                  ? "ပြင်ဆင်မှု သိမ်းရန်"
-                  : "Save Changes"
-                : lang === "my"
-                ? "Community တွင် တင်ရန်"
-                : "Publish to Community"}
-            </span>
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:w-40 py-3 rounded-full bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile"
+            >
+              {lang === "my" ? "မလုပ်တော့ပါ" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || uploadingPhoto}
+              className="flex-1 py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-1.5 disabled:opacity-60"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>
+                {loading
+                  ? "..."
+                  : isEdit
+                  ? lang === "my"
+                    ? "ပြင်ဆင်မှု သိမ်းရန်"
+                    : "Save Changes"
+                  : lang === "my"
+                  ? "Community တွင် တင်ရန်"
+                  : "Publish to Community"}
+              </span>
+            </button>
+          </div>
         </form>
       </div>
     </div>

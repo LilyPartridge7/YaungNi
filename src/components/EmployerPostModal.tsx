@@ -3,11 +3,11 @@
 import React, { useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  X,
 } from "lucide-react";
 import {
   DeviceType,
@@ -18,7 +18,6 @@ import {
 } from "@/lib/types";
 import { FLAGSHIP_SKILL_IDS, SKILL_LABELS } from "@/lib/catalog";
 import { postJson } from "@/lib/postJson";
-import { useDialogA11y } from "@/lib/useDialogA11y";
 
 interface EmployerPostModalProps {
   lang: Language;
@@ -96,7 +95,6 @@ export function EmployerPostModal({
   onJobPublished,
   onScreeningRecorded,
 }: EmployerPostModalProps) {
-  useDialogA11y(onClose);
   const [title, setTitle] = useState("");
   const [employer, setEmployer] = useState("");
   const [pay, setPay] = useState("");
@@ -199,42 +197,36 @@ export function EmployerPostModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="employer-post-title"
-        className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter"
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#FFFDF9]/95 backdrop-blur border-b border-[#F2E4D4]">
-          <div>
-            <h2
-              id="employer-post-title"
-              className="font-serif text-xl font-semibold text-heading"
-            >
-              {lang === "my"
-                ? "အမျိုးသမီးအလုပ်ရှင် — အလုပ်တင်ရန်"
-                : "Women Employer Mode — Post Micro-Job"}
-            </h2>
-            <p className="text-xs text-[#5C4435]">
-              {lang === "my"
-                ? "စည်းမျဉ်း + AI စိစစ်မှုဖြင့် ကြိုတင်ငွေတောင်းမှုများကို အလိုအလျောက်ပိတ်ပင်သည်"
-                : "Rule + AI screening blocks upfront fees & suspicious traps automatically"}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <div className="max-w-3xl mx-auto space-y-6 animate-view-enter">
+      <div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline mb-2"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>
+            {lang === "my"
+              ? "အလုပ်ရှင်ကဏ္ဍသို့ ပြန်သွားရန်"
+              : "Back to Women Employer Mode"}
+          </span>
+        </button>
+        <h1
+          id="employer-post-title"
+          className="font-serif text-3xl sm:text-4xl font-semibold text-heading tracking-[-0.02em]"
+        >
+          {lang === "my"
+            ? "အမျိုးသမီးအလုပ်ရှင် — အလုပ်ခေါ်စာတင်ရန်"
+            : "Women Employer Mode — Post Micro-Job"}
+        </h1>
+        <p className="text-sm text-[#6B5446] mt-1">
+          {lang === "my"
+            ? "စည်းမျဉ်း + AI စိစစ်မှုဖြင့် ကြိုတင်ငွေတောင်းမှုများကို အလိုအလျောက်ပိတ်ပင်သည်"
+            : "Rule + AI screening blocks upfront fees & suspicious traps automatically"}
+        </p>
+      </div>
 
-        <div className="p-6 space-y-4">
+      <div className="rounded-3xl bg-white border border-[#EFE2D2] shadow-card p-6 sm:p-8 space-y-5">
           {/* 1-Click Stage-Safe Screening Presets */}
           <div className="space-y-1.5">
             <p className="text-[11px] font-semibold text-[#7A5E4B] inline-flex items-center gap-1">
@@ -443,20 +435,29 @@ export function EmployerPostModal({
             </span>
           </div>
 
-          <button
-            onClick={runScreeningAndPublish}
-            disabled={loading}
-            className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile disabled:opacity-60"
-          >
-            {loading
-              ? lang === "my"
-                ? "စည်းမျဉ်း + AI ဖြင့် စိစစ်နေသည်..."
-                : "Running Rule + AI Risk Screening..."
-              : lang === "my"
-              ? "စိစစ်ပြီး အလုပ်တင်ရန်"
-              : "Run Risk Screening & Publish"}
-          </button>
-        </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:w-40 py-3 rounded-full bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile"
+            >
+              {lang === "my" ? "မလုပ်တော့ပါ" : "Cancel"}
+            </button>
+            <button
+              type="button"
+              onClick={runScreeningAndPublish}
+              disabled={loading}
+              className="flex-1 py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile disabled:opacity-60"
+            >
+              {loading
+                ? lang === "my"
+                  ? "စည်းမျဉ်း + AI ဖြင့် စိစစ်နေသည်..."
+                  : "Running Rule + AI Risk Screening..."
+                : lang === "my"
+                ? "စိစစ်ပြီး အလုပ်တင်ရန်"
+                : "Run Risk Screening & Publish"}
+            </button>
+          </div>
       </div>
     </div>
   );

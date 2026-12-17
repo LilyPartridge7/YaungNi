@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -87,36 +87,32 @@ export function JobsTab({
     "all" | "remote" | "part_time" | "saved" | "applied"
   >("all");
   const [jobSearch, setJobSearch] = useState("");
-  const [selectedJobId, setSelectedJobId] = useState<string>(
-    jobs[0]?.id ?? "job-01"
-  );
+  const [viewingJobId, setViewingJobId] = useState<string | null>(null);
   const [applyingJob, setApplyingJob] = useState<JobListing | null>(null);
   const [introNote, setIntroNote] = useState(
     "I complete 15-minute daily remote tasks reliably on my smartphone and am excited to share my verified Skill Passport samples."
   );
   const [consentChecked, setConsentChecked] = useState(true);
-  const detailRef = useRef<HTMLDivElement | null>(null);
 
   const openApplyFlow = (job: JobListing) => {
-    setSelectedJobId(job.id);
+    setViewingJobId(job.id);
     setApplyingJob(job);
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const handleSelectJob = (jobId: string) => {
-    setSelectedJobId(jobId);
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      requestAnimationFrame(() => {
-        detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+  const handleOpenJobPage = (jobId: string) => {
+    setViewingJobId(jobId);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   useEffect(() => {
     setRoleMode(accountRole);
     setJobFilter("all");
+    setViewingJobId(null);
     setApplyingJob(null);
   }, [currentUserId, accountRole]);
 
@@ -147,8 +143,9 @@ export function JobsTab({
     });
   }, [jobs, jobFilter, jobSearch, savedJobIds, applications]);
 
-  const selectedJob =
-    filteredJobs.find((j) => j.id === selectedJobId) ?? filteredJobs[0] ?? null;
+  const viewingJob = viewingJobId
+    ? jobs.find((j) => j.id === viewingJobId) ?? null
+    : null;
 
   // ==================== 2-COLUMN APPLICATION REVIEW (17_Apply.png) ====================
   if (applyingJob) {
@@ -350,6 +347,262 @@ export function JobsTab({
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DEDICATED JOB OFFER DETAIL PAGE ====================
+  if (viewingJob && roleMode === "seeker") {
+    const match = computeSkillMatch(
+      completedSkills,
+      viewingJob.requiredSkillIds
+    );
+    const alreadyApplied = applications.some((a) => a.jobId === viewingJob.id);
+    const saved = savedJobIds.includes(viewingJob.id);
+    const reported = reportedJobIds.includes(viewingJob.id);
+    const nextGapSkill = match.missing[0];
+
+    return (
+      <div className="space-y-6 animate-view-enter">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setViewingJobId(null);
+                if (typeof window !== "undefined") {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
+              className="text-xs font-semibold text-brand-link inline-flex items-center gap-1.5 hover:underline mb-2"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>
+                {lang === "my" ? "အလုပ်စာရင်းသို့ ပြန်သွားရန်" : "Back to jobs"}
+              </span>
+            </button>
+            <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-heading leading-tight tracking-[-0.02em]">
+              {lang === "my" ? viewingJob.titleMy : viewingJob.title}
+            </h1>
+            <p className="text-sm text-[#6B5446] mt-1">
+              {viewingJob.employer} · {viewingJob.schedule}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleSaveJob(viewingJob.id)}
+              aria-label="Save job"
+              className={`px-3.5 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition btn-tactile ${
+                saved
+                  ? "bg-[#FFEBD6] border-[#E68A4C] text-[#C84B0E]"
+                  : "bg-white border-[#EFE2D2] text-[#7A5E4B] hover:bg-[#FFF8EE]"
+              }`}
+            >
+              <Bookmark className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
+              <span>
+                {saved
+                  ? lang === "my"
+                    ? "သိမ်းပြီး"
+                    : "Saved"
+                  : lang === "my"
+                  ? "သိမ်းရန်"
+                  : "Save"}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={reported}
+              onClick={() => onReportJob(viewingJob.id)}
+              title="Report suspicious listing"
+              className="p-2.5 rounded-full bg-white border border-[#EFE2D2] text-[#7A5E4B] hover:text-red-700 disabled:opacity-40 transition"
+            >
+              <Flag className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Full Job Offer Details */}
+          <div className="lg:col-span-8 rounded-3xl bg-white p-6 sm:p-8 border border-[#EFE2D2] shadow-card space-y-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{viewingJob.screeningLabel}</span>
+              </span>
+              <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#FFF9F1] text-[#6B5446] border border-[#EEDBC6]">
+                {viewingJob.verificationLabel}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#FFEBD6] text-[#B84309] text-xs font-bold tabular">
+                {viewingJob.statedPay}
+              </span>
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FFF9F1] border border-[#EEDBC6] text-[#5C4435] text-xs font-medium">
+                {viewingJob.deviceRequired === "smartphone" ? (
+                  <Smartphone className="w-3.5 h-3.5 text-brand-link" />
+                ) : (
+                  <Laptop className="w-3.5 h-3.5 text-brand-link" />
+                )}
+                <span>
+                  {viewingJob.deviceRequired === "smartphone"
+                    ? "Smartphone-friendly"
+                    : "Laptop recommended"}
+                </span>
+              </span>
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#FFF9F1] border border-[#EEDBC6] text-emerald-800 text-xs font-medium">
+                Zero-Fee Policy
+              </span>
+            </div>
+
+            {/* What you'll do */}
+            <div className="space-y-2 pt-3 border-t border-[#F2E4D4]">
+              <h2 className="text-sm font-bold text-heading">
+                {lang === "my" ? "လုပ်ဆောင်ရမည့် တာဝန်များ" : "What you'll do"}
+              </h2>
+              <p className="text-sm text-[#5C4435] leading-relaxed">
+                {viewingJob.duties}
+              </p>
+            </div>
+
+            {/* Deterministic Skill-Gap Coverage */}
+            <div className="rounded-2xl bg-[#FFF9F1] border border-[#EEDBC6] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-heading">
+                    {lang === "my"
+                      ? "Skill ကိုက်ညီမှု (Requirement Coverage)"
+                      : "Deterministic Requirement Coverage"}
+                  </p>
+                  <p className="text-[11px] text-[#7A5E4B]">
+                    {match.matched.length} of{" "}
+                    {viewingJob.requiredSkillIds.length} required skills
+                    demonstrated ({match.coveragePercent}% — not a hiring
+                    probability)
+                  </p>
+                </div>
+                <span className="text-sm font-bold text-brand-link tabular">
+                  {match.coveragePercent}%
+                </span>
+              </div>
+
+              <div className="h-2 rounded-full bg-[#F2E4D4] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-action transition-all duration-500"
+                  style={{
+                    width: `${Math.max(8, match.coveragePercent)}%`,
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {viewingJob.requiredSkillIds.map((sid) => {
+                  const hasSkill = match.matched.includes(sid);
+                  return (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => !hasSkill && onOpenTaskBySkill(sid)}
+                      className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
+                        hasSkill
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                          : "bg-white border-[#E68A4C] text-[#C84B0E] hover:bg-[#FFEBD6]"
+                      }`}
+                    >
+                      {hasSkill ? "✓ " : "+ Practice: "}
+                      {SKILL_LABELS[sid][lang]}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {nextGapSkill && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTaskBySkill(nextGapSkill)}
+                  className="text-xs font-semibold text-brand-link hover:underline inline-flex items-center gap-1 pt-1"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>
+                    {lang === "my"
+                      ? `ကွာဟချက်ဖြည့်ရန် — ${SKILL_LABELS[nextGapSkill].my} လေ့ကျင့်ပါ →`
+                      : `Close next skill gap: Practice ${SKILL_LABELS[nextGapSkill].en} →`}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {/* Honest Safeguarding Disclosure */}
+            <p className="text-[11px] text-[#7A5E4B] pt-3 border-t border-[#F2E4D4] leading-relaxed">
+              <strong>Safeguarding Notice:</strong> Automated screening reduces
+              exposure to suspicious listings; it does not guarantee job safety.
+              Verification badges do not require uploading sensitive NRC/ID
+              photos. In-person caregiving roles are deferred to Phase 2 pending
+              safeguarding &amp; real eKYC.
+            </p>
+          </div>
+
+          {/* Right: Apply & Skill Passport Action Card */}
+          <aside className="lg:col-span-4 rounded-3xl bg-white p-6 border border-[#EFE2D2] shadow-card space-y-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#7A5E4B]">
+                {lang === "my" ? "သင့်အတွက် ကိုက်ညီမှု" : "Your Skill Coverage"}
+              </p>
+              <p className="font-serif text-3xl font-semibold text-heading tabular">
+                {match.coveragePercent}%
+              </p>
+              <p className="text-xs text-[#6B5446]">
+                {match.matched.length} of {viewingJob.requiredSkillIds.length}{" "}
+                {lang === "my"
+                  ? "လိုအပ်သော ကျွမ်းကျင်မှုများ ပြီးမြောက်ထား"
+                  : "required skills verified"}
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                disabled={alreadyApplied}
+                onClick={() => openApplyFlow(viewingJob)}
+                className={`w-full py-3.5 px-6 rounded-2xl text-sm font-semibold transition btn-tactile inline-flex items-center justify-center gap-2 ${
+                  alreadyApplied
+                    ? "bg-emerald-100 text-emerald-900"
+                    : "bg-action text-white shadow-warm hover:opacity-95"
+                }`}
+              >
+                {alreadyApplied ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>
+                      {lang === "my" ? "လျှောက်ထားပြီး" : "Application Sent"}
+                    </span>
+                  </>
+                ) : (
+                  <span>
+                    {lang === "my"
+                      ? "ဤအလုပ်လျှောက်ရန်"
+                      : "Apply for this job"}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenPassport}
+                className="w-full py-3 px-6 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
+              >
+                <BookMarked className="w-4 h-4" />
+                <span>
+                  {lang === "my"
+                    ? "Skill Passport ကြည့်ရန်"
+                    : "View Skill Passport"}
+                </span>
+              </button>
+            </div>
+          </aside>
         </div>
       </div>
     );
@@ -629,79 +882,104 @@ export function JobsTab({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* LEFT PANEL: Open Positions List (14_Jobs.png) */}
-              <div className="lg:col-span-5 rounded-3xl bg-white p-5 border border-[#EFE2D2] shadow-card space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="font-serif text-xl font-semibold text-heading">
-                    {lang === "my" ? "ဖွင့်လှစ်ထားသော အလုပ်များ" : "Open positions"}
-                  </h2>
-                  <span className="text-xs text-[#7A5E4B] tabular">
-                    {filteredJobs.length} roles
-                  </span>
-                </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-serif text-xl font-semibold text-heading">
+                  {lang === "my" ? "ဖွင့်လှစ်ထားသော အလုပ်များ" : "Open positions"}
+                </h2>
+                <span className="text-xs text-[#7A5E4B] tabular">
+                  {filteredJobs.length} {lang === "my" ? "အလုပ်" : "roles"}
+                </span>
+              </div>
 
-                <div className="space-y-3">
-                  {filteredJobs.map((job) => {
-                    const isSelected = selectedJob?.id === job.id;
-                    const match = computeSkillMatch(
-                      completedSkills,
-                      job.requiredSkillIds
-                    );
-                    const applied = applications.some((a) => a.jobId === job.id);
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredJobs.map((job) => {
+                  const match = computeSkillMatch(
+                    completedSkills,
+                    job.requiredSkillIds
+                  );
+                  const applied = applications.some((a) => a.jobId === job.id);
+                  const saved = savedJobIds.includes(job.id);
 
-                    return (
-                      <div
-                        key={job.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleSelectJob(job.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleSelectJob(job.id);
-                          }
-                        }}
-                        className={`w-full text-left rounded-2xl p-4 border transition cursor-pointer space-y-3 ${
-                          isSelected
-                            ? "bg-[#FFEBD6] border-[#E68A4C] shadow-sm"
-                            : "bg-[#FFFDF9] border-[#F2E4D4] hover:bg-[#FFF8EE]"
-                        }`}
-                      >
+                  return (
+                    <article
+                      key={job.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenJobPage(job.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleOpenJobPage(job.id);
+                        }
+                      }}
+                      className="text-left rounded-3xl bg-white p-5 sm:p-6 border border-[#EFE2D2] hover:border-[#E68A4C] shadow-card transition cursor-pointer flex flex-col justify-between gap-4 card-lift"
+                    >
+                      <div className="space-y-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-white/90 border border-[#F0D6BC] text-[#C84B0E] flex items-center justify-center shrink-0">
-                              <Briefcase className="w-4 h-4" />
+                            <div className="w-11 h-11 rounded-2xl bg-[#FFF1DF] border border-[#F0D6BC] text-[#C84B0E] flex items-center justify-center shrink-0">
+                              <Briefcase className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-heading leading-snug line-clamp-2">
+                              <h3 className="font-serif text-lg font-semibold text-heading leading-snug line-clamp-2">
                                 {lang === "my" ? job.titleMy : job.title}
-                              </p>
+                              </h3>
                               <p className="text-xs text-[#6B5446] truncate mt-0.5">
-                                {job.employer} · {job.workType === "remote" ? "Remote" : "Part-time"}
+                                {job.employer} ·{" "}
+                                {job.workType === "remote"
+                                  ? "Remote"
+                                  : "Part-time"}
                               </p>
                             </div>
                           </div>
-                          <ArrowRight
-                            className={`w-4 h-4 shrink-0 mt-1 ${
-                              isSelected ? "text-[#C84B0E]" : "text-[#8A6D5A]"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleSaveJob(job.id);
+                            }}
+                            aria-label="Save job"
+                            className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition btn-tactile ${
+                              saved
+                                ? "bg-[#FFEBD6] border-[#E68A4C] text-[#C84B0E]"
+                                : "bg-[#FFFDF9] border-[#EFE2D2] text-[#7A5E4B] hover:bg-[#FFF8EE]"
                             }`}
-                          />
+                          >
+                            <Bookmark
+                              className={`w-3.5 h-3.5 ${
+                                saved ? "fill-current" : ""
+                              }`}
+                            />
+                          </button>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            <span className="text-xs font-bold text-heading tabular">
-                              {job.statedPay.split("(")[0].trim()}
-                            </span>
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full tabular bg-white text-brand-link border border-[#EEDBC6]">
-                              {match.coveragePercent}%
-                            </span>
-                          </div>
+                        <p className="text-xs text-[#5C4435] line-clamp-2 leading-relaxed">
+                          {job.duties}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <ShieldCheck className="w-3 h-3" />
+                            <span>Screening Passed</span>
+                          </span>
+                          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full tabular bg-[#FFF9F1] text-brand-link border border-[#EEDBC6]">
+                            {match.coveragePercent}% match
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#F2E4D4]">
+                        <span className="text-xs font-bold text-heading tabular truncate">
+                          {job.statedPay.split("(")[0].trim()}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
                           {applied ? (
-                            <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 inline-flex items-center gap-1">
+                            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 inline-flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" />
-                              <span>{lang === "my" ? "လျှောက်ပြီး" : "Applied"}</span>
+                              <span>
+                                {lang === "my" ? "လျှောက်ပြီး" : "Applied"}
+                              </span>
                             </span>
                           ) : (
                             <button
@@ -710,239 +988,21 @@ export function JobsTab({
                                 e.stopPropagation();
                                 openApplyFlow(job);
                               }}
-                              className="shrink-0 px-3 py-1.5 rounded-full bg-action text-white text-[11px] font-semibold shadow-sm hover:opacity-95 btn-tactile"
+                              className="px-3.5 py-1.5 rounded-full bg-action text-white text-[11px] font-semibold shadow-sm hover:opacity-95 btn-tactile"
                             >
                               {lang === "my" ? "အမြန်လျှောက်ရန်" : "Quick apply"}
                             </button>
                           )}
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-link">
+                            <span>{lang === "my" ? "အသေးစိတ်" : "Details"}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </article>
+                  );
+                })}
               </div>
-
-              {/* RIGHT PANEL: Selected Job Detail (14_Jobs.png + Feature 4) */}
-              {selectedJob && (() => {
-                const match = computeSkillMatch(
-                  completedSkills,
-                  selectedJob.requiredSkillIds
-                );
-                const alreadyApplied = applications.some(
-                  (a) => a.jobId === selectedJob.id
-                );
-                const saved = savedJobIds.includes(selectedJob.id);
-                const reported = reportedJobIds.includes(selectedJob.id);
-                const nextGapSkill = match.missing[0];
-
-                return (
-                  <div
-                    ref={detailRef}
-                    className="lg:col-span-7 scroll-mt-24 rounded-3xl bg-white p-6 sm:p-8 border border-[#EFE2D2] shadow-card space-y-6"
-                  >
-                    {/* Top Screening & Utility Row */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>{selectedJob.screeningLabel}</span>
-                        </span>
-                        <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#FFF9F1] text-[#6B5446] border border-[#EEDBC6]">
-                          {selectedJob.verificationLabel}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onToggleSaveJob(selectedJob.id)}
-                          aria-label="Save job"
-                          className={`p-2 rounded-full border transition btn-tactile ${
-                            saved
-                              ? "bg-[#FFEBD6] border-[#E68A4C] text-[#C84B0E]"
-                              : "bg-white border-[#EFE2D2] text-[#7A5E4B] hover:bg-[#FFF8EE]"
-                          }`}
-                        >
-                          <Bookmark
-                            className={`w-4 h-4 ${saved ? "fill-current" : ""}`}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={reported}
-                          onClick={() => onReportJob(selectedJob.id)}
-                          title="Report suspicious listing"
-                          className="p-2 rounded-full bg-white border border-[#EFE2D2] text-[#7A5E4B] hover:text-red-700 disabled:opacity-40 transition"
-                        >
-                          <Flag className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Job Title & Pay Pill */}
-                    <div className="space-y-3">
-                      <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-heading leading-tight">
-                        {lang === "my" ? selectedJob.titleMy : selectedJob.title}
-                      </h2>
-                      <p className="text-sm text-[#6B5446]">
-                        {selectedJob.employer} · {selectedJob.schedule}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#FFEBD6] text-[#B84309] text-xs font-bold tabular">
-                          {selectedJob.statedPay}
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FFF9F1] border border-[#EEDBC6] text-[#5C4435] text-xs font-medium">
-                          {selectedJob.deviceRequired === "smartphone" ? (
-                            <Smartphone className="w-3.5 h-3.5 text-brand-link" />
-                          ) : (
-                            <Laptop className="w-3.5 h-3.5 text-brand-link" />
-                          )}
-                          <span>
-                            {selectedJob.deviceRequired === "smartphone"
-                              ? "Smartphone-friendly"
-                              : "Laptop recommended"}
-                          </span>
-                        </span>
-                        <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#FFF9F1] border border-[#EEDBC6] text-emerald-800 text-xs font-medium">
-                          Zero-Fee Policy
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Primary Action Buttons — placed near the top for instant mobile & desktop applying */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                      <button
-                        type="button"
-                        disabled={alreadyApplied}
-                        onClick={() => openApplyFlow(selectedJob)}
-                        className={`flex-1 py-3 px-6 rounded-2xl text-sm font-semibold transition btn-tactile inline-flex items-center justify-center gap-2 ${
-                          alreadyApplied
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-action text-white shadow-warm hover:opacity-95"
-                        }`}
-                      >
-                        {alreadyApplied ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>
-                              {lang === "my" ? "လျှောက်ထားပြီး" : "Application Sent"}
-                            </span>
-                          </>
-                        ) : (
-                          <span>
-                            {lang === "my"
-                              ? "ဤအလုပ်လျှောက်ရန်"
-                              : "Apply for this job"}
-                          </span>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={onOpenPassport}
-                        className="flex-1 py-3 px-6 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
-                      >
-                        <BookMarked className="w-4 h-4" />
-                        <span>
-                          {lang === "my"
-                            ? "Skill Passport ကြည့်ရန်"
-                            : "View Skill Passport"}
-                        </span>
-                      </button>
-                    </div>
-
-                    {/* What you'll do */}
-                    <div className="space-y-2 pt-2 border-t border-[#F2E4D4]">
-                      <h3 className="text-sm font-bold text-heading">
-                        {lang === "my" ? "လုပ်ဆောင်ရမည့် တာဝန်များ" : "What you'll do"}
-                      </h3>
-                      <p className="text-sm text-[#5C4435] leading-relaxed">
-                        {selectedJob.duties}
-                      </p>
-                    </div>
-
-                    {/* Deterministic Skill-Gap Coverage */}
-                    <div className="rounded-2xl bg-[#FFF9F1] border border-[#EEDBC6] p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-bold text-heading">
-                            {lang === "my"
-                              ? "Skill ကိုက်ညီမှု (Requirement Coverage)"
-                              : "Deterministic Requirement Coverage"}
-                          </p>
-                          <p className="text-[11px] text-[#7A5E4B]">
-                            {match.matched.length} of{" "}
-                            {selectedJob.requiredSkillIds.length} required skills
-                            demonstrated ({match.coveragePercent}% — not a hiring
-                            probability)
-                          </p>
-                        </div>
-                        <span className="text-sm font-bold text-brand-link tabular">
-                          {match.coveragePercent}%
-                        </span>
-                      </div>
-
-                      <div className="h-2 rounded-full bg-[#F2E4D4] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-action transition-all duration-500"
-                          style={{
-                            width: `${Math.max(8, match.coveragePercent)}%`,
-                          }}
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {selectedJob.requiredSkillIds.map((sid) => {
-                          const hasSkill = match.matched.includes(sid);
-                          return (
-                            <button
-                              key={sid}
-                              type="button"
-                              onClick={() =>
-                                !hasSkill && onOpenTaskBySkill(sid)
-                              }
-                              className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
-                                hasSkill
-                                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                                  : "bg-white border-[#E68A4C] text-[#C84B0E] hover:bg-[#FFEBD6]"
-                              }`}
-                            >
-                              {hasSkill ? "✓ " : "+ Practice: "}
-                              {SKILL_LABELS[sid][lang]}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {nextGapSkill && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenTaskBySkill(nextGapSkill)}
-                          className="text-xs font-semibold text-brand-link hover:underline inline-flex items-center gap-1 pt-1"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>
-                            {lang === "my"
-                              ? `ကွာဟချက်ဖြည့်ရန် — ${SKILL_LABELS[nextGapSkill].my} လေ့ကျင့်ပါ →`
-                              : `Close next skill gap: Practice ${SKILL_LABELS[nextGapSkill].en} →`}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Honest Safeguarding Disclosure */}
-                    <p className="text-[11px] text-[#7A5E4B] pt-3 border-t border-[#F2E4D4] leading-relaxed">
-                      <strong>Safeguarding Notice:</strong> Automated screening
-                      reduces exposure to suspicious listings; it does not
-                      guarantee job safety. Verification badges do not require
-                      uploading sensitive NRC/ID photos. In-person caregiving
-                      roles are deferred to Phase 2 pending safeguarding &amp;
-                      real eKYC.
-                    </p>
-                  </div>
-                );
-              })()}
             </div>
           )}
         </>
