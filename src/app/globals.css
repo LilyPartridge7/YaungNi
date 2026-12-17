@@ -6,18 +6,52 @@
   --sunrise: linear-gradient(165deg, #FFAC00, #F66709 65%, #DA4008);
   --action: linear-gradient(115deg, #E65A0B, #BB330B);
   --heading: #123955;
-  --body: #735744;
+  --body: #5C4435;
+  --muted: #7A5E4B;
   --link: #AF400E;
   --surface: #FFF8EE;
-  --highlight: linear-gradient(120deg, #FFF2CD, #FFDAC0);
+  --surface-tint: #FFF1DF;
+  --border-warm: #EEDBC6;
+  --highlight: linear-gradient(125deg, #FFF3D4 0%, #FFE0C7 100%);
+}
+
+html {
+  scroll-behavior: smooth;
+  caret-color: #AF400E;
 }
 
 body {
-  background: radial-gradient(ellipse at 70% 18%, #fff7dc, transparent 58%),
-    linear-gradient(145deg, #fff8ee, #ffebd6);
+  background-color: var(--surface);
   color: var(--body);
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background-color: #FFD7B5;
+  color: #123955;
+}
+
+*:focus-visible {
+  outline: 2px solid #AF400E;
+  outline-offset: 2px;
+}
+
+/* Subtle warm custom scrollbars for laptop */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #FFF8EE;
+}
+::-webkit-scrollbar-thumb {
+  background: #E4C8AE;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #CE9F79;
 }
 
 .bg-sunrise {
@@ -42,4 +76,22 @@ body {
 
 .text-brand-link {
   color: var(--link);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-lift {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease;
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -12px rgba(18, 57, 85, 0.14);
+    border-color: #E3B68D;
+  }
 }

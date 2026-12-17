@@ -20,11 +20,18 @@
 
 ---
 
+## Setup Supabase Backend (Optional — Works in Local Seed Fallback Too)
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor** and run the contents of [`supabase/schema.sql`](supabase/schema.sql) to create `jobs`, `skill_passport_entries`, and `applications`.
+3. Copy your **Project URL** and **Anon Key** from **Project Settings -> API** into `.env.local` (and into Vercel Environment Variables):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
 ## Run Locally
 ```bash
 npm install
 cp .env.example .env.local
-# (Optional) Add your GEMINI_API_KEY in .env.local — works in Demo Mode even without it!
+# (Optional) Add GEMINI_API_KEY and Supabase keys in .env.local
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) (or `http://localhost:3000/?demo=1` for guaranteed stage fallback).

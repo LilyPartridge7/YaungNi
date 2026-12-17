@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CURATED_TASKS } from "@/lib/catalog";
 import { generateGeminiJson } from "@/lib/gemini";
+import { getSupabaseClient } from "@/lib/supabase";
 import { RubricCriterion, SkillPassportEntry } from "@/lib/types";
 
 interface EvalAiResponse {
@@ -133,11 +134,33 @@ ${cleanSubmission}
       rubric,
       strengths: evalData.strengths.slice(0, 3),
       improvementTip: evalData.improvementTip,
-      evidenceLabel:
-        "AI-assessed practice evidence (not an accredited certificate or job guarantee)",
+      evidenceLabel: "AI-assessed practice evidence",
       assessedAt: new Date().toISOString().slice(0, 10),
       source,
     };
+
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      try {
+        await supabase.from("skill_passport_entries").insert({
+          id: entry.id,
+          skill_id: entry.skillId,
+          task_title: entry.taskTitle,
+          task_title_my: entry.taskTitleMy,
+          submitted_sample: entry.submittedSample,
+          score: entry.score,
+          passed: entry.passed,
+          rubric: entry.rubric,
+          strengths: entry.strengths,
+          improvement_tip: entry.improvementTip,
+          evidence_label: entry.evidenceLabel,
+          assessed_at: entry.assessedAt,
+          source: entry.source,
+        });
+      } catch (dbErr) {
+        console.warn("[Supabase passport insert skipped]", dbErr);
+      }
+    }
 
     return NextResponse.json(entry);
   } catch (error) {

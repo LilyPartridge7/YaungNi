@@ -11,7 +11,7 @@ const config: Config = {
       colors: {
         yn: {
           heading: "#123955",
-          body: "#735744",
+          body: "#5C4435",
           link: "#AF400E",
           surface: "#FFF8EE",
           card: "#FFFFFF",
@@ -25,13 +25,20 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
-        sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        serif: ["var(--font-display)", "Georgia", "serif"],
+        sans: [
+          "var(--font-sans)",
+          '"Noto Sans Myanmar"',
+          "Pyidaungsu",
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
       },
       boxShadow: {
-        warm: "0 10px 30px -10px rgba(175, 64, 14, 0.14)",
-        card: "0 4px 18px -4px rgba(18, 57, 85, 0.08)",
-        nav: "0 -4px 24px rgba(18, 57, 85, 0.08)",
+        warm: "0 12px 26px -10px rgba(175, 64, 14, 0.24)",
+        card: "0 4px 16px -6px rgba(18, 57, 85, 0.08)",
+        nav: "0 -4px 20px rgba(18, 57, 85, 0.07)",
       },
     },
   },

@@ -111,3 +111,16 @@ export interface SubmittedApplication {
   submittedAt: string;
   isSimulated: true;
 }
+
+export interface CommunityCreation {
+  id: string;
+  userId?: string;
+  title: string;
+  titleMy: string;
+  creator: string;
+  price: string;
+  tag: string;
+  caption?: string;
+  emoji: string;
+  isFromSupabase?: boolean;
+}
