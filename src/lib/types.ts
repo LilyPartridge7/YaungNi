@@ -15,7 +15,17 @@ export type SkillId =
   | "skill-weekly-profit"
   | "skill-safe-payments"
   | "skill-craft-story"
-  | "skill-packaging-care";
+  | "skill-packaging-care"
+  | "skill-custom-order-quote"
+  | "skill-complaint-reply"
+  | "skill-followup-message"
+  | "skill-delivery-coordination"
+  | "skill-invoice-receipt"
+  | "skill-inventory-tracker"
+  | "skill-meeting-notes"
+  | "skill-video-hook"
+  | "skill-live-checklist"
+  | "skill-bundle-offer";
 
 export type DeviceType = "smartphone" | "laptop";
 
@@ -76,7 +86,14 @@ export interface MicroTask {
 
 export interface SkillTrack {
   id: string;
-  category: "Online Shop" | "Food Business" | "Finance & Safety" | "Crafts";
+  category:
+    | "Online Shop"
+    | "Food Business"
+    | "Finance & Safety"
+    | "Crafts"
+    | "Customer Care"
+    | "Digital Office"
+    | "Content & Video";
   title: string;
   titleMy: string;
   subtitle: string;

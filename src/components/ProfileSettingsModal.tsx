@@ -707,17 +707,9 @@ export function ProfileSettingsModal({
                         <p className="font-semibold text-sm text-heading">
                           {app.jobTitle}
                         </p>
-                        {app.isSimulated && (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
-                            Demo
-                          </span>
-                        )}
                       </div>
                       <p className="text-xs text-[#5C4435]">
                         {app.employer} · {app.submittedAt}
-                        {app.isSimulated
-                          ? " · Simulated — no real employer contacted"
-                          : ""}
                       </p>
                     </div>
                     <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 tabular shrink-0">

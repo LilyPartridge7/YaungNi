@@ -21,7 +21,7 @@ function buildDeterministicEval(
     /\d[\d,]*\s*(mmk|ks|%|ကျပ်|pm|am|in)/i.test(submission) ||
     /\d{2,}/.test(submission);
   const hasActionOrDetail =
-    /(order|pre-order|messenger|dm|reserve|deliver|မှာယူ|ပို့|မနက်ဖြန်|total|paid|cod|profit|margin|restock|saving|otp|deposit|scam|refus|wash|shade|cotton|light|window|angle|thank)/i.test(
+    /(order|pre-order|messenger|dm|reserve|deliver|မှာယူ|ပို့|မနက်ဖြန်|total|paid|cod|profit|margin|restock|saving|otp|deposit|scam|refus|wash|shade|cotton|light|window|angle|thank|sorry|refund|replace|review|fragile|rider|receipt|invoice|low stock|reorder|deadline|hook|reel|comment|bundle|save|confirm|quote|kbzpay)/i.test(
       lower
     );
   const goodLength = submission.trim().length >= 45;

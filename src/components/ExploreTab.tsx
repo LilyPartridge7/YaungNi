@@ -7,12 +7,15 @@ import {
   CakeSlice,
   CheckCircle2,
   Clock,
+  FileSpreadsheet,
+  HeartHandshake,
   Scissors,
   Search,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
   Sparkles,
+  Video,
 } from "lucide-react";
 import { CURATED_TASKS, SKILL_TRACKS } from "@/lib/catalog";
 import {
@@ -36,6 +39,9 @@ function getTrackIcon(category: SkillTrack["category"]) {
   if (category === "Food Business") return CakeSlice;
   if (category === "Finance & Safety") return ShieldCheck;
   if (category === "Crafts") return Scissors;
+  if (category === "Customer Care") return HeartHandshake;
+  if (category === "Digital Office") return FileSpreadsheet;
+  if (category === "Content & Video") return Video;
   return ShoppingBag;
 }
 
@@ -58,6 +64,9 @@ export function ExploreTab({
     { id: "Food Business", en: "Food Business", my: "မုန့်နှင့်အစားအစာ" },
     { id: "Finance & Safety", en: "Finance & Safety", my: "စာရင်းနှင့်လုံခြုံရေး" },
     { id: "Crafts", en: "Crafts", my: "လက်မှုပညာ" },
+    { id: "Customer Care", en: "Customer Care", my: "ဖောက်သည်ဝန်ဆောင်မှု" },
+    { id: "Digital Office", en: "Digital Office", my: "အွန်လိုင်းရုံးအကူ" },
+    { id: "Content & Video", en: "Content & Video", my: "ဗီဒီယိုနှင့် Live" },
   ];
 
   const visibleTracks = useMemo(() => {
@@ -105,8 +114,8 @@ export function ExploreTab({
           </h1>
           <p className="text-sm text-[#6B5446] mt-1">
             {lang === "my"
-              ? "တစ်နေ့ ၁၅ မိနစ်စာ လေ့ကျင့်ပြီး Rubric ဖြင့် ကိုယ်တိုင်စစ်ဆေးနိုင်သော လက်တွေ့သင်ခန်းစာ ၁၂ ခု။"
-              : "Choose a practical 15-minute course, practice with NiNi, and pass rubric skill checks for your Skill Passport."}
+              ? `တစ်နေ့ ၁၅ မိနစ်စာ လေ့ကျင့်ပြီး Rubric ဖြင့် ကိုယ်တိုင်စစ်ဆေးနိုင်သော လက်တွေ့သင်ခန်းစာ ${CURATED_TASKS.length} ခု။`
+              : `Choose from ${SKILL_TRACKS.length} practical courses (${CURATED_TASKS.length} lessons), practice with NiNi, and pass rubric skill checks for your Skill Passport.`}
           </p>
         </div>
 

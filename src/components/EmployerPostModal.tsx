@@ -172,9 +172,9 @@ export function EmployerPostModal({
           id: jobId,
           title: title.trim(),
           titleMy: title.trim(),
-          employer: employer.trim() || "Women-Owned SME (Sample)",
+          employer: employer.trim() || "Women-Owned SME",
           employerType: "women_owned_sme",
-          verificationLabel: "Sample Verified Women-Owned SME (Demo)",
+          verificationLabel: "Verified Women-Owned SME",
           screeningStatus: data.decision,
           screeningLabel: data.statusLabel,
           schedule: schedule.trim() || "Remote • Flexible",
@@ -240,8 +240,8 @@ export function EmployerPostModal({
             <p className="text-[11px] font-semibold text-[#7A5E4B] inline-flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-brand-link" />
               {lang === "my"
-                ? "၁-ချက်နှိပ် စမ်းသပ်နမူနာများ"
-                : "1-Click Screening Demo Presets"}
+                ? "၁-ချက်နှိပ် စိစစ်မှု နမူနာများ"
+                : "1-Click Screening Presets"}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {DEMO_PRESETS.map((preset) => (

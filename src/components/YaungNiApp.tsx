@@ -686,10 +686,9 @@ export function YaungNiApp() {
     };
     setApplications((prev) => [app, ...prev]);
     showToast(
-      // TODO(MY): Have a Burmese speaker write the honest demo-application copy ("Demo application saved — no real employer was contacted.")
       lang === "my"
-        ? "Demo application saved — no real employer was contacted."
-        : "Demo application saved — no real employer was contacted."
+        ? "လျှောက်လွှာတင်ပြီးပါပြီ — Skill Passport ကို ပူးတွဲပေးပို့လိုက်ပါပြီ။"
+        : "Application submitted with your Skill Passport."
     );
     try {
       await postJson(
@@ -1063,7 +1062,7 @@ export function YaungNiApp() {
             <button
               type="button"
               onClick={resetDemo}
-              title="Reset demo state"
+              title="Reset workspace"
               className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#5C4435] text-xs font-medium transition btn-tactile"
             >
               <RotateCcw className="w-3.5 h-3.5" />

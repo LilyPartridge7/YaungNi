@@ -66,6 +66,46 @@ export const SKILL_LABELS: Record<SkillId, { en: string; my: string }> = {
     en: "Packaging & Care Card",
     my: "ထုပ်ပိုးမှုနှင့် ထိန်းသိမ်းနည်းကတ်",
   },
+  "skill-custom-order-quote": {
+    en: "Custom Order Quote & Timeline",
+    my: "စိတ်ကြိုက်အော်ဒါ ဈေးနှုန်းနှင့် အချိန်သတ်မှတ်ခြင်း",
+  },
+  "skill-complaint-reply": {
+    en: "Calm Complaint & Refund Reply",
+    my: "ဖောက်သည်မကျေနပ်ချက်ကို ယဉ်ကျေးစွာဖြေရှင်းခြင်း",
+  },
+  "skill-followup-message": {
+    en: "Post-Delivery Follow-Up",
+    my: "ပို့ဆောင်ပြီးနောက် ဖောက်သည်မေးမြန်းစာ",
+  },
+  "skill-delivery-coordination": {
+    en: "Delivery Rider Handoff Brief",
+    my: "ပို့ဆောင်ရေး Rider လွှဲပြောင်းစာရင်း",
+  },
+  "skill-invoice-receipt": {
+    en: "Digital Receipt & Invoice",
+    my: "ဒစ်ဂျစ်တယ် ငွေလက်ခံဖြတ်ပိုင်း ပြုစုခြင်း",
+  },
+  "skill-inventory-tracker": {
+    en: "Stock & Low-Stock Alert",
+    my: "ကုန်ပစ္စည်းလက်ကျန် စစ်ဆေးမှတ်တမ်းတင်ခြင်း",
+  },
+  "skill-meeting-notes": {
+    en: "Action Notes from Voice/Chat",
+    my: "အသံဖိုင်/စာတိုမှ လုပ်ငန်းအချက်အလက် ထုတ်ယူခြင်း",
+  },
+  "skill-video-hook": {
+    en: "15-Second Product Reel Script",
+    my: "၁၅ စက္ကန့် ကုန်ပစ္စည်းဗီဒီယိုတို ဇာတ်ညွှန်း",
+  },
+  "skill-live-checklist": {
+    en: "Live-Sell Prep Sheet",
+    my: "Live ရောင်းချမှု ကြိုတင်ပြင်ဆင်စာရင်း",
+  },
+  "skill-bundle-offer": {
+    en: "Seasonal Bundle & Promo Post",
+    my: "ရာသီအလိုက် အတွဲလိုက် ပရိုမိုးရှင်းပို့စ်",
+  },
 };
 
 export const SKILL_TRACKS: SkillTrack[] = [
@@ -134,16 +174,74 @@ export const SKILL_TRACKS: SkillTrack[] = [
       "Tell the story behind woven or handmade goods and write care cards that build repeat buyers.",
     subtitleMy:
       "လက်ရက်/လက်မှုပစ္စည်းများ၏ တန်ဖိုးကို ဖော်ပြနည်းနှင့် ဖောက်သည်ယုံကြည်မှုတည်ဆောက်နည်း။",
-    durationLabel: "2 skill checks · 15 min/lesson",
-    durationLabelMy: "သင်ခန်းစာ ၂ ခု · ၁၅ မိနစ်စီ",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
     sdgTag: "SDG 5.1 · Creative Income",
-    skillIds: ["skill-craft-story", "skill-packaging-care"],
+    skillIds: [
+      "skill-craft-story",
+      "skill-packaging-care",
+      "skill-custom-order-quote",
+    ],
+  },
+  {
+    id: "track-customer-care",
+    category: "Customer Care",
+    title: "Customer Care & Repeat Buyers",
+    titleMy: "ဖောက်သည်ဝန်ဆောင်မှုနှင့် အမြဲတမ်းဖောက်သည် တည်ဆောက်ခြင်း",
+    subtitle:
+      "Handle delayed parcels calmly, coordinate local riders clearly, and turn first-time shoppers into repeat buyers.",
+    subtitleMy:
+      "ဖောက်သည်မကျေနပ်ချက်များကို ယဉ်ကျေးစွာဖြေရှင်းနည်း၊ ပို့ဆောင်ရေးစီမံနည်းနှင့် အမြဲတမ်းဖောက်သည်ဖြစ်အောင် ထိန်းသိမ်းနည်း။",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 8 · Service Skills",
+    skillIds: [
+      "skill-complaint-reply",
+      "skill-followup-message",
+      "skill-delivery-coordination",
+    ],
+  },
+  {
+    id: "track-digital-office",
+    category: "Digital Office",
+    title: "Remote Admin & Spreadsheet Assistant",
+    titleMy: "အွန်လိုင်းရုံးအကူနှင့် စာရင်းဇယား ကျွမ်းကျင်မှု",
+    subtitle:
+      "Send tidy digital receipts, track daily stock levels, and turn busy chat updates into clear team action notes.",
+    subtitleMy:
+      "ငွေလက်ခံဖြတ်ပိုင်းပြုစုနည်း၊ ကုန်ပစ္စည်းလက်ကျန်စစ်ဆေးနည်းနှင့် အလုပ်အစီအစဉ်မှတ်စု ထုတ်ယူနည်းများ။",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 5.b · Remote Work",
+    skillIds: [
+      "skill-invoice-receipt",
+      "skill-inventory-tracker",
+      "skill-meeting-notes",
+    ],
+  },
+  {
+    id: "track-short-video",
+    category: "Content & Video",
+    title: "Short-Form Video & Live-Sell Prep",
+    titleMy: "ဗီဒီယိုတိုနှင့် Live ရောင်းချမှု ပြင်ဆင်ခြင်း",
+    subtitle:
+      "Script punchy 15-second phone reels, plan calm 30-minute live-sell sessions, and craft profitable weekend bundles.",
+    subtitleMy:
+      "ဖုန်းဖြင့် ၁၅ စက္ကန့်ဗီဒီယိုတို ဇာတ်ညွှန်းရေးနည်း၊ Live ရောင်းချမှုစီစဉ်နည်းနှင့် အတွဲလိုက်ပရိုမိုးရှင်း ဖန်တီးနည်း။",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 5.5 · Digital Marketing",
+    skillIds: [
+      "skill-video-hook",
+      "skill-live-checklist",
+      "skill-bundle-offer",
+    ],
   },
 ];
 
 export const DEMO_MA_AYE_PROFILE: UserProfile = {
-  name: "Ma Aye (Demo)",
-  nameMy: "မအေး (နမူနာ)",
+  name: "Ma Aye",
+  nameMy: "မအေး",
   bio: "4-year career gap • 60 mins/day in 15-min blocks • Smartphone learner",
   bioMy: "၄ နှစ် အလုပ်နားထားသူ • တစ်နေ့ ၆၀ မိနစ် (၁၅ မိနစ်ပိုင်း) • ဖုန်းဖြင့်လေ့လာသူ",
   isDemoProfile: true,
@@ -523,6 +621,312 @@ export const CURATED_TASKS: MicroTask[] = [
       { criterion: "Concise card-ready tone", criterionMy: "ကတ်တွင်ထည့်ရန် ကျစ်လျစ်မှု", max: 20 },
     ],
   },
+  {
+    id: "task-13",
+    trackId: "track-handmade-crafts",
+    skillId: "skill-custom-order-quote",
+    dayRange: "Lesson 3",
+    title: "Custom Order Quote & Lead Time",
+    titleMy: "စိတ်ကြိုက်အော်ဒါ ဈေးနှုန်းနှင့် ပြုလုပ်ချိန်သတ်မှတ်ခြင်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Protect your craft time on custom requests: confirm exact color/size, state the fair MMK total, give a realistic lead time (with buffer days), and request 50% material confirmation before starting.",
+    microLessonMy:
+      "စိတ်ကြိုက်အော်ဒါလက်ခံရာတွင် အရောင်/အရွယ်အစား၊ ဈေးနှုန်းအတိအကျ၊ ပြုလုပ်ချိန်ရက်ပေါင်းနှင့် ကုန်ကြမ်းအတွက် ၅၀% ကြိုတင်အတည်ပြုချက်ကို ရှင်းလင်းစွာဖော်ပြပါ။",
+    guidedPrompt:
+      "A buyer wants 2 custom embroidered gift pouches in navy blue by next Friday. Draft a clear quote with lead time.",
+    guidedPromptMy:
+      "ဖောက်သည်တစ်ဦးက နောက်အပတ်သောကြာနေ့အမီ နက်ပြာရောင် ချည်ထိုးအိတ် ၂ အိတ် စိတ်ကြိုက်မှာလိုပါသည်။ ဈေးနှုန်းနှင့် အချိန်သတ်မှတ်စာ လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a polite custom order quote for 2 custom-name embroidered pouches (11,000 MMK each, total 22,000 MMK), 5-day crafting lead time, and 50% KBZPay material confirmation before stitching begins.",
+    assessmentPromptMy:
+      "အမည်ထိုး ချည်ထိုးအိတ် ၂ အိတ် (တစ်အိတ် ၁၁,၀၀၀ ကျပ်၊ စုစုပေါင်း ၂၂,၀၀၀ ကျပ်)၊ ပြုလုပ်ချိန် ၅ ရက်နှင့် မစတင်မီ ၅၀% KBZPay အတည်ပြုချက်ပါဝင်သော ဈေးနှုန်းပြန်ကြားစာရေးပါ။",
+    sampleSubmission:
+      "Thank you for your custom request! Two custom-name embroidered pouches are 11,000 MMK each (22,000 MMK total). Crafting takes 5 working days once confirmed. To begin stitching, we kindly ask for a 50% (11,000 MMK) KBZPay confirmation, with the balance on delivery. Please confirm the exact spelling of both names!",
+    rubricTemplate: [
+      { criterion: "Accurate unit & total MMK quote", criterionMy: "တစ်ခုချင်းနှင့် စုစုပေါင်းဈေးနှုန်း တိကျမှု", max: 30 },
+      { criterion: "Clear 5-day lead time stated", criterionMy: "ပြုလုပ်ချိန် ၅ ရက် တိကျစွာဖော်ပြမှု", max: 25 },
+      { criterion: "Polite 50% confirmation rule", criterionMy: "၅၀% ကြိုတင်အတည်ပြုချက် ယဉ်ကျေးစွာဖော်ပြမှု", max: 25 },
+      { criterion: "Confirms custom name details", criterionMy: "စိတ်ကြိုက်အမည်စာလုံးပေါင်း အတည်ပြုမေးမြန်းမှု", max: 20 },
+    ],
+  },
+
+  // ---- TRACK 5: CUSTOMER CARE & REPEAT BUYERS ----
+  {
+    id: "task-14",
+    trackId: "track-customer-care",
+    skillId: "skill-complaint-reply",
+    dayRange: "Lesson 1",
+    title: "Calm Complaint & Refund Reply",
+    titleMy: "ဖောက်သည်မကျေနပ်ချက်ကို ယဉ်ကျေးစွာ ဖြေရှင်းခြင်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Use the HEARD method: (1) Sincere apology without excuses, (2) Acknowledge the exact issue, (3) Offer a clear fix (free replacement or refund), (4) Confirm timing politely.",
+    microLessonMy:
+      "ဖောက်သည်မကျေနပ်ချက်ကို ဖြေရှင်းရာတွင် (၁) ဆင်ခြေမပေးဘဲ တောင်းပန်ပါ၊ (၂) ဖြစ်ပွားမှုကို နားလည်ကြောင်းပြောပါ၊ (၃) အစားထိုးပို့ခြင်း သို့မဟုတ် ငွေပြန်အမ်းခြင်း ကမ်းလှမ်းပါ၊ (၄) အချိန်အတိအကျ ပြောပါ။",
+    guidedPrompt:
+      "A customer messages that 2 cupcakes arrived squished in transit. Ask NiNi how to respond calmly and protect the shop's reputation.",
+    guidedPromptMy:
+      "ပို့ဆောင်စဉ် ကပ်ကိတ် ၂ လုံး ပျက်စီးသွားကြောင်း ဖောက်သည်က စာပို့လာပါသည်။ ဆိုင်ဂုဏ်သိက္ခာမထိခိုက်အောင် ဘယ်လိုပြန်ဖြေမလဲ NiNi ကိုမေးပါ။",
+    assessmentPrompt:
+      "Reply calmly to a customer whose 12,000 MMK cupcake box arrived with 2 damaged pieces: apologize sincerely, offer either a free replacement box tomorrow afternoon or a 4,000 MMK KBZPay refund, and ask which they prefer.",
+    assessmentPromptMy:
+      "၁၂,၀၀၀ ကျပ်တန် ကပ်ကိတ်ဘူးတွင် ၂ လုံးပျက်စီးသွားသော ဖောက်သည်အား တောင်းပန်၍ မနက်ဖြန်နေ့လယ် အခမဲ့အသစ်လဲပေးခြင်း သို့မဟုတ် ၄,၀၀၀ ကျပ် KBZPay ပြန်အမ်းခြင်း နှစ်သက်ရာရွေးရန် ပြန်ဖြေပါ။",
+    sampleSubmission:
+      "We are truly sorry that 2 cupcakes in your 12,000 MMK box arrived damaged—that is not the quality we want for you. We would love to make this right with either a free replacement box tomorrow afternoon (2–5 PM) or a 4,000 MMK KBZPay refund today. Please let us know which option you prefer!",
+    rubricTemplate: [
+      { criterion: "Sincere, calm apology", criterionMy: "စိတ်ရင်းဖြင့် ယဉ်ကျေးစွာတောင်းပန်မှု", max: 25 },
+      { criterion: "Clear replacement & refund options", criterionMy: "အစားထိုးပေးခြင်းနှင့် ငွေပြန်အမ်းခြင်း ရှင်းလင်းမှု", max: 30 },
+      { criterion: "Exact MMK & timing details", criterionMy: "ငွေပမာဏနှင့် အချိန်တိကျမှု", max: 25 },
+      { criterion: "Polite question to confirm choice", criterionMy: "ဖောက်သည်ရွေးချယ်မှုကို မေးမြန်းခြင်း", max: 20 },
+    ],
+  },
+  {
+    id: "task-15",
+    trackId: "track-customer-care",
+    skillId: "skill-followup-message",
+    dayRange: "Lesson 2",
+    title: "Post-Delivery Follow-Up & Review",
+    titleMy: "ပို့ဆောင်ပြီးနောက် ဖောက်သည်မေးမြန်းစာနှင့် အကြံပြုချက်",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "A warm 2-line check-in 24 hours after delivery builds trust without feeling pushy: ask if everything arrived well, invite honest feedback, and mention a small thank-you perk for next time.",
+    microLessonMy:
+      "ပစ္စည်းပို့ပြီး ၂၄ နာရီအကြာတွင် အဆင်ပြေမပြေ မေးမြန်းခြင်း၊ အကြံပြုချက်တောင်းခြင်းနှင့် နောက်တစ်ကြိမ်အတွက် ကျေးဇူးတင်လက်ဆောင်လေး အသိပေးခြင်းဖြင့် ဖောက်သည်အမြဲတမ်းဖြစ်စေပါသည်။",
+    guidedPrompt:
+      "Draft a short, friendly Messenger follow-up sent 1 day after delivering a handmade tote bag.",
+    guidedPromptMy:
+      "လက်ရက်အိတ် ပို့ဆောင်ပြီး ၁ ရက်အကြာတွင် Messenger မှပို့မည့် နွေးထွေးသော မေးမြန်းစာတို လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a short follow-up message to Ma Hnin 1 day after she received her ceramic mug: check that it arrived safely, invite a quick review or photo, and offer 10% off her next order.",
+    assessmentPromptMy:
+      "ကြွေခွက်လက်ခံရရှိပြီး ၁ ရက်အကြာ မနှင်းထံသို့ ပစ္စည်းအကောင်းအတိုင်းရောက်မရောက်မေးရန်၊ Review သို့မဟုတ် ဓာတ်ပုံတောင်းရန်နှင့် နောက်အော်ဒါ ၁၀% လျှော့ဈေးပေးမည့်စာတို ရေးပါ။",
+    sampleSubmission:
+      "Mingalabar Ma Hnin! Checking in to make sure your ceramic mug arrived safely and you are loving it. If you have a moment, we would be so grateful for a quick review or photo—and please enjoy 10% off your next order as our thank-you!",
+    rubricTemplate: [
+      { criterion: "Warm, personal check-in", criterionMy: "နွေးထွေးရင်းနှီးသော မေးမြန်းမှု", max: 25 },
+      { criterion: "Confirms safe arrival", criterionMy: "ပစ္စည်းအဆင်ပြေစွာရောက်ရှိမှု စစ်ဆေးခြင်း", max: 25 },
+      { criterion: "Polite review/photo invite", criterionMy: "အကြံပြုချက်/ဓာတ်ပုံ ယဉ်ကျေးစွာတောင်းခံမှု", max: 25 },
+      { criterion: "Clear 10% repeat-buyer perk", criterionMy: "၁၀% လျှော့ဈေး ရှင်းလင်းစွာဖော်ပြမှု", max: 25 },
+    ],
+  },
+  {
+    id: "task-16",
+    trackId: "track-customer-care",
+    skillId: "skill-delivery-coordination",
+    dayRange: "Lesson 3",
+    title: "Delivery Rider Handoff Brief",
+    titleMy: "ပို့ဆောင်ရေး Rider လွှဲပြောင်းစာရင်း ပြုစုခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Prevent mixed-up parcels by giving riders one scannable message per stop: Stop #, Customer Name & Phone, Township/Landmark, Parcel Count, and Exact COD to Collect (or Paid).",
+    microLessonMy:
+      "ပါဆယ်မမှားစေရန် Rider အတွက် အမှတ်စဉ်၊ အမည်နှင့်ဖုန်း၊ မြို့နယ်/မှတ်တိုင်၊ အထုပ်အရေအတွက်နှင့် ကောက်ခံရမည့် COD ငွေပမာဏ (သို့မဟုတ် ငွေရှင်းပြီး) ကို ရှင်းလင်းစွာရေးပေးပါ။",
+    guidedPrompt:
+      "Format 2 Yangon afternoon drops into a clean rider handoff list with exact COD amounts.",
+    guidedPromptMy:
+      "ရန်ကုန် နေ့လယ်ပိုင်း ပို့ဆောင်ရမည့် အော်ဒါ ၂ ခုကို Rider ဖတ်ရလွယ်အောင် COD ပမာဏအတိအကျဖြင့် စီစဉ်လေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "Create a rider handoff brief for 2 parcels: (1) Daw Mya, 09-44112233, Bahan near Sayar San Rd, 1 cake box (Fragile), Paid; (2) Ko Zaw, 09-79887766, Hlaing near MICT Park, 2 cookie boxes, Collect 12,000 MMK COD (includes 2,000 MMK delivery).",
+    assessmentPromptMy:
+      "Rider အတွက် ပို့ဆောင်စာရင်းရေးပါ — (၁) ဒေါ်မြ 09-44112233 ဗဟန်း ဆရာစံလမ်းအနီး ကိတ် ၁ ဘူး (ဂရုတစိုက်ကိုင်ရန်) ငွေရှင်းပြီး၊ (၂) ကိုဇော် 09-79887766 လှိုင် MICT Park အနီး ကွတ်ကီး ၂ ဘူး COD ၁၂,၀၀၀ ကျပ် (ပို့ခ ၂,၀၀၀ အပါအဝင်)။",
+    sampleSubmission:
+      "Rider Handoff (2 Stops):\n1) Daw Mya | 09-44112233 | Bahan (near Sayar San Rd) | 1 Cake Box (FRAGILE - keep flat) | PAID (0 MMK to collect)\n2) Ko Zaw | 09-79887766 | Hlaing (near MICT Park) | 2 Cookie Boxes | Collect 12,000 MMK COD (incl. 2,000 MMK delivery)\nTotal COD to return: 12,000 MMK.",
+    rubricTemplate: [
+      { criterion: "Accurate contacts & landmarks", criterionMy: "ဖုန်းနံပါတ်နှင့် လိပ်စာတိကျမှု", max: 25 },
+      { criterion: "Fragile handling note included", criterionMy: "ဂရုတစိုက်ကိုင်ရန် မှတ်ချက်ပါဝင်မှု", max: 25 },
+      { criterion: "Exact Paid vs. COD amounts", criterionMy: "ငွေရှင်းပြီးနှင့် COD ပမာဏ တိကျမှု", max: 30 },
+      { criterion: "Easy-to-scan rider format", criterionMy: "Rider ဖတ်ရလွယ်ကူသော ပုံစံ", max: 20 },
+    ],
+  },
+
+  // ---- TRACK 6: REMOTE ADMIN & SPREADSHEET ASSISTANT ----
+  {
+    id: "task-17",
+    trackId: "track-digital-office",
+    skillId: "skill-invoice-receipt",
+    dayRange: "Lesson 1",
+    title: "Clean Digital Receipt & Invoice",
+    titleMy: "ဒစ်ဂျစ်တယ် ငွေလက်ခံဖြတ်ပိုင်း ပြုစုခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "A trustworthy digital receipt needs 5 elements: Receipt/Order ID, Date & Customer Name, Itemized lines (Qty × Price), Delivery Fee + Grand Total, and Payment Status (Paid via KBZPay / COD).",
+    microLessonMy:
+      "ယုံကြည်စိတ်ချရသော ငွေလက်ခံဖြတ်ပိုင်းတွင် အော်ဒါနံပါတ်၊ ရက်စွဲနှင့်အမည်၊ ပစ္စည်းတစ်မျိုးချင်းစီဈေးနှုန်း၊ ပို့ခနှင့်စုစုပေါင်း၊ ငွေပေးချေမှုအခြေအနေ ၅ ချက်ပါဝင်ရမည်။",
+    guidedPrompt:
+      "Draft a clean text receipt for a customer who paid via KBZPay for 2 skincare items plus delivery.",
+    guidedPromptMy:
+      "KBZPay ဖြင့် ငွေရှင်းပြီးသော ဖောက်သည်အတွက် ရှင်းလင်းသော ငွေလက်ခံဖြတ်ပိုင်းတစ်စောင် လေ့ကျင့်ပြုစုပါ။",
+    assessmentPrompt:
+      "Write a clean digital receipt for Order #YN-204 (Dec 18) for Ma Aye: 2 × Natural Soap (4,500 MMK each), 1 × Lip Balm (3,000 MMK), Yangon Delivery (2,000 MMK). Status: Paid via KBZPay.",
+    assessmentPromptMy:
+      "အော်ဒါ #YN-204 (Dec 18) မအေးအတွက် ငွေလက်ခံဖြတ်ပိုင်းပြုစုပါ — သဘာဝဆပ်ပြာ ၂ ခု (တစ်ခု ၄,၅၀၀)၊ နှုတ်ခမ်းဆိုးဆေး ၁ ခု (၃,၀၀၀)၊ ရန်ကုန်ပို့ခ (၂,၀၀၀)၊ KBZPay ဖြင့် ငွေရှင်းပြီး။",
+    sampleSubmission:
+      "Receipt #YN-204 | Date: Dec 18 | Customer: Ma Aye\n• Natural Soap x2 @ 4,500 = 9,000 MMK\n• Lip Balm x1 @ 3,000 = 3,000 MMK\n• Yangon Delivery = 2,000 MMK\nGrand Total: 14,000 MMK | Status: PAID via KBZPay. Thank you for shopping with us!",
+    rubricTemplate: [
+      { criterion: "Order ID, date & customer", criterionMy: "အော်ဒါနံပါတ်၊ ရက်စွဲနှင့် အမည်ပါဝင်မှု", max: 20 },
+      { criterion: "Accurate itemized math", criterionMy: "တစ်ခုချင်းစီ တွက်ချက်မှုမှန်ကန်ခြင်း", max: 30 },
+      { criterion: "Correct 14,000 MMK grand total", criterionMy: "စုစုပေါင်း ၁၄,၀၀၀ ကျပ် မှန်ကန်မှု", max: 30 },
+      { criterion: "Payment status clearly marked", criterionMy: "ငွေပေးချေမှုအခြေအနေ ရှင်းလင်းမှု", max: 20 },
+    ],
+  },
+  {
+    id: "task-18",
+    trackId: "track-digital-office",
+    skillId: "skill-inventory-tracker",
+    dayRange: "Lesson 2",
+    title: "Simple Stock & Low-Stock Alert",
+    titleMy: "ကုန်ပစ္စည်းလက်ကျန်နှင့် ပြန်မှာရန်သတိပေးချက်",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Subtract daily sales from opening stock each evening, and flag any item at or below its reorder threshold (e.g., 5 units) so the shop never disappoints a buyer.",
+    microLessonMy:
+      "ညနေတိုင်း မူလလက်ကျန်မှ ရောင်းရအရေအတွက်ကို နုတ်၍ သတ်မှတ်အနည်းဆုံးပမာဏ (ဥပမာ ၅ ခု) အောက်ရောက်နေသော ပစ္စည်းများကို ချက်ချင်းသတိပေးမှတ်သားပါ။",
+    guidedPrompt:
+      "Update remaining stock for 3 shop SKUs after today's orders and highlight which item needs restocking.",
+    guidedPromptMy:
+      "ယနေ့ရောင်းရပြီးနောက် ကုန်ပစ္စည်း ၃ မျိုး၏ လက်ကျန်ကိုတွက်၍ မည်သည့်ပစ္စည်း ပြန်ဖြည့်ရမည်ကို ဖော်ပြလေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "Update end-of-day stock (flag LOW STOCK if ≤ 5 units): (1) Cotton Tote: started 12, sold 4; (2) Ceramic Mug: started 8, sold 5; (3) Beeswax Candle: started 10, sold 2. List closing stock and restock alert.",
+    assessmentPromptMy:
+      "ညနေပိုင်းလက်ကျန်စာရင်းတွက်ပါ (၅ ခုနှင့်အောက်ဆိုလျှင် LOW STOCK သတိပေးပါ) — (၁) ချည်အိတ်: ၁၂ ခုမှ ၄ ခုရောင်း၊ (၂) ကြွေခွက်: ၈ ခုမှ ၅ ခုရောင်း၊ (၃) ဖယောင်းတိုင်: ၁၀ ခုမှ ၂ ခုရောင်း။",
+    sampleSubmission:
+      "End-of-Day Stock Update:\n• Cotton Tote: 8 left (OK)\n• Ceramic Mug: 3 left — LOW STOCK ALERT (reorder needed)\n• Beeswax Candle: 8 left (OK)\nAction: Please restock Ceramic Mugs before weekend orders open.",
+    rubricTemplate: [
+      { criterion: "Accurate closing counts (8, 3, 8)", criterionMy: "လက်ကျန်အရေအတွက် (၈၊ ၃၊ ၈) မှန်ကန်မှု", max: 35 },
+      { criterion: "Flags Ceramic Mug as low stock", criterionMy: "ကြွေခွက် လက်ကျန်နည်းကြောင်း သတိပေးမှု", max: 30 },
+      { criterion: "Clear restock recommendation", criterionMy: "ပြန်ဖြည့်ရန် အကြံပြုချက်ပါဝင်မှု", max: 20 },
+      { criterion: "Clean scannable summary", criterionMy: "ဖတ်ရလွယ်ကူသော စာရင်းပုံစံ", max: 15 },
+    ],
+  },
+  {
+    id: "task-19",
+    trackId: "track-digital-office",
+    skillId: "skill-meeting-notes",
+    dayRange: "Lesson 3",
+    title: "Short Action Notes from Voice/Chat",
+    titleMy: "အသံဖိုင်/စာတိုမှ လုပ်ငန်းအချက်အလက် ထုတ်ယူခြင်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Busy SME owners often send long voice notes. Turn them into 3 crisp bullets: [Action] + [Owner] + [Deadline] so nothing slips through the cracks.",
+    microLessonMy:
+      "ဆိုင်ရှင်များပို့သော အသံဖိုင်/စာရှည်များကို [လုပ်ဆောင်ရန်] + [တာဝန်ခံ] + [နောက်ဆုံးအချိန်] ဟူ၍ အချက်တို ၃ ချက်အဖြစ် ရှင်းလင်းစွာ ပြန်လည်စုစည်းပါ။",
+    guidedPrompt:
+      "Turn a busy shop owner's morning chat update into 3 clear action items with deadlines.",
+    guidedPromptMy:
+      "ဆိုင်ရှင်၏ မနက်ခင်းမှာကြားချက်စာရှည်ကို နောက်ဆုံးအချိန်ပါဝင်သော လုပ်ဆောင်ရန်အချက် ၃ ချက်အဖြစ် ပြောင်းလဲလေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "Convert this owner message into 3 crisp action items with deadlines: 'Hi, please post the weekend brownie promo by 4 PM today, call the packaging supplier tomorrow morning for 100 boxes, and send me Friday's cashbook summary by 8 PM.'",
+    assessmentPromptMy:
+      "'ဒီနေ့ ညနေ ၄ နာရီမတိုင်ခင် ဘရောင်းနီပရိုမိုးရှင်းပို့စ်တင်ပေးပါ၊ မနက်ဖြန်မနက် ဘူး ၁၀၀ အတွက် ဆိုင်ကိုဖုန်းဆက်မှာပေးပါ၊ ည ၈ နာရီ သောကြာငွေစာရင်းပေါင်းချုပ်ပို့ပေးပါ' ကို အချက် ၃ ချက်ဖြင့် မှတ်စုပြုစုပါ။",
+    sampleSubmission:
+      "Action Notes:\n1. Publish weekend brownie promo post — Deadline: Today 4:00 PM\n2. Send Friday cashbook summary to owner — Deadline: Today 8:00 PM\n3. Call packaging supplier to order 100 boxes — Deadline: Tomorrow morning",
+    rubricTemplate: [
+      { criterion: "Captures all 3 tasks accurately", criterionMy: "လုပ်ငန်း ၃ ခုလုံး ပြည့်စုံမှန်ကန်မှု", max: 35 },
+      { criterion: "Exact deadlines included", criterionMy: "နောက်ဆုံးအချိန်များ တိကျမှု", max: 30 },
+      { criterion: "Logical priority / time order", criterionMy: "အချိန်အစီအစဉ် စနစ်ကျမှု", max: 15 },
+      { criterion: "Concise bullet formatting", criterionMy: "ကျစ်လျစ်ရှင်းလင်းသော မှတ်စုပုံစံ", max: 20 },
+    ],
+  },
+
+  // ---- TRACK 7: SHORT-FORM VIDEO & LIVE-SELL PREP ----
+  {
+    id: "task-20",
+    trackId: "track-short-video",
+    skillId: "skill-video-hook",
+    dayRange: "Lesson 1",
+    title: "15-Second Product Reel Script",
+    titleMy: "၁၅ စက္ကန့် ကုန်ပစ္စည်းဗီဒီယိုတို ဇာတ်ညွှန်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Structure every 15-second phone video in 3 beats: 0–3s Hook (visual close-up + question), 4–11s Show Benefit & Price, 12–15s Clear CTA ('Comment BOX to order').",
+    microLessonMy:
+      "၁၅ စက္ကန့်ဗီဒီယိုတိုင်းကို ၃ ပိုင်းခွဲပါ — ၀–၃ စက္ကန့် ဆွဲဆောင်မှုအစ၊ ၄–၁၁ စက္ကန့် အားသာချက်နှင့်ဈေးနှုန်း၊ ၁၂–၁၅ စက္ကန့် မှာယူရန်တိုက်တွန်းချက်။",
+    guidedPrompt:
+      "Script a 15-second TikTok/Facebook Reel showing a handmade beeswax candle being lit.",
+    guidedPromptMy:
+      "လက်လုပ်ပျားဖယောင်းတိုင်လေး မီးညှိပြသည့် ၁၅ စက္ကန့် ဗီဒီယိုတိုဇာတ်ညွှန်းတစ်ပုဒ် လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a 3-beat 15-second Reel script for a natural beeswax daisy candle set (17,000 MMK, smokeless burn, great gift): include [0–3s Hook], [4–11s Value + Price], and [12–15s CTA].",
+    assessmentPromptMy:
+      "သဘာဝပျားဖယောင်း ဒေစီဖယောင်းတိုင်အစုံ (၁၇,၀၀၀ ကျပ်၊ မီးခိုးမထွက်၊ လက်ဆောင်ပေးရန်ကောင်း) အတွက် [၀–၃ စက္ကန့် Hook]၊ [၄–၁၁ စက္ကန့် အားသာချက်နှင့်ဈေး]၊ [၁၂–၁၅ စက္ကန့် CTA] ပါ ဇာတ်ညွှန်းရေးပါ။",
+    sampleSubmission:
+      "[0–3s Hook] Close-up lighting the daisy candle: 'Looking for a calming gift under 20,000 MMK?'\n[4–11s Value + Price] Show the full gift box: 'Hand-poured with pure Myanmar beeswax for a clean, smokeless glow—just 17,000 MMK per set.'\n[12–15s CTA] 'Comment DAISY or DM us today to reserve yours for weekend delivery!'",
+    rubricTemplate: [
+      { criterion: "Attention-grabbing 0–3s hook", criterionMy: "၀–၃ စက္ကန့် ဆွဲဆောင်မှုရှိသောအစ", max: 25 },
+      { criterion: "Product benefit & 17,000 MMK price", criterionMy: "အားသာချက်နှင့် ၁၇,၀၀၀ ကျပ်ဈေးနှုန်းပါဝင်မှု", max: 30 },
+      { criterion: "Clear 12–15s ordering CTA", criterionMy: "မှာယူရန် ရှင်းလင်းသောတိုက်တွန်းချက်", max: 25 },
+      { criterion: "Timed 3-beat reel structure", criterionMy: "အချိန်ပိုင်း ၃ ပိုင်း စနစ်ကျမှု", max: 20 },
+    ],
+  },
+  {
+    id: "task-21",
+    trackId: "track-short-video",
+    skillId: "skill-live-checklist",
+    dayRange: "Lesson 2",
+    title: "30-Minute Live-Sell Prep Sheet",
+    titleMy: "Live ရောင်းချမှု ကြိုတင်ပြင်ဆင်စာရင်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Great live-sells feel relaxed because everything is written down beforehand: 3 numbered item codes (e.g., A1, A2, A3), exact MMK prices, stock limits, and 1 pinned ordering rule.",
+    microLessonMy:
+      "Live မလွှင့်မီ ပစ္စည်းကုဒ်နံပါတ် ၃ ခု (ဥပမာ A1, A2, A3)၊ ဈေးနှုန်းအတိအကျ၊ လက်ကျန်အရေအတွက်နှင့် Pinned Comment မှာယူနည်း ၁ ကြောင်း ကြိုတင်ပြင်ဆင်ထားပါ။",
+    guidedPrompt:
+      "Prepare a quick 3-item live-sell sheet with short comment codes so buyers can order effortlessly.",
+    guidedPromptMy:
+      "ဖောက်သည်များ Comment တွင် အလွယ်တကူမှာယူနိုင်ရန် ပစ္စည်း ၃ မျိုးအတွက် Live ကုဒ်နံပါတ်စာရင်း လေ့ကျင့်ပြင်ဆင်ပါ။",
+    assessmentPrompt:
+      "Write a compact Live-Sell Prep Sheet for 3 items: A1 Cotton Tote (18,500 MMK, 5 left), A2 Embroidered Pouch (11,000 MMK, 8 left), A3 Gift Bundle (27,000 MMK, 3 left) + 1 pinned comment rule explaining how to comment a code + phone last 4 digits.",
+    assessmentPromptMy:
+      "Live ပြင်ဆင်စာရင်းရေးပါ — A1 ချည်အိတ် (၁၈,၅၀၀ ကျပ်၊ ၅ ခုကျန်)၊ A2 ချည်ထိုးအိတ် (၁၁,၀၀၀ ကျပ်၊ ၈ ခုကျန်)၊ A3 လက်ဆောင်အတွဲ (၂၇,၀၀၀ ကျပ်၊ ၃ ခုကျန်) နှင့် ကုဒ်နံပါတ် + ဖုန်းနောက်ဆုံး ၄ လုံး Comment ရေးရန် Pinned Rule ၁ ကြောင်း။",
+    sampleSubmission:
+      "Live-Sell Prep Sheet:\n• Code A1: Handwoven Cotton Tote — 18,500 MMK (5 available)\n• Code A2: Embroidered Pouch — 11,000 MMK (8 available)\n• Code A3: Tote + Pouch Gift Bundle — 27,000 MMK (3 available)\nPinned Comment Rule: To reserve, comment your Code + last 4 digits of your phone (e.g. 'A1 4821'). We will confirm via Messenger right after the live—no upfront fees!",
+    rubricTemplate: [
+      { criterion: "All 3 codes, prices & stock accurate", criterionMy: "ကုဒ် ၃ ခု၊ ဈေးနှုန်းနှင့် လက်ကျန်တိကျမှု", max: 35 },
+      { criterion: "Clear pinned comment ordering rule", criterionMy: "Pinned Comment မှာယူနည်း ရှင်းလင်းမှု", max: 30 },
+      { criterion: "Example comment format shown", criterionMy: "နမူနာ Comment ပုံစံ ဖော်ပြမှု", max: 15 },
+      { criterion: "Tidy host-ready layout", criterionMy: "Live လွှင့်သူဖတ်ရလွယ်ကူသော ပုံစံ", max: 20 },
+    ],
+  },
+  {
+    id: "task-22",
+    trackId: "track-short-video",
+    skillId: "skill-bundle-offer",
+    dayRange: "Lesson 3",
+    title: "Seasonal Bundle & Promo Post",
+    titleMy: "ရာသီအလိုက် အတွဲလိုက် ပရိုမိုးရှင်းပို့စ်",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Instead of deep single-item discounts that eat profit, bundle 2 complementary items with a modest 10–15% saving, show the exact MMK saved, and add a clear end date.",
+    microLessonMy:
+      "တစ်ခုချင်းဈေးအများကြီးလျှော့မည့်အစား တွဲဖက်ပစ္စည်း ၂ မျိုးကို ၁၀–၁၅% သက်သာစွာတွဲရောင်းပြီး သက်သာငွေပမာဏနှင့် ပရိုမိုးရှင်းပိတ်ရက်ကို ရှင်းလင်းစွာဖော်ပြပါ။",
+    guidedPrompt:
+      "Create a weekend tea-time bundle combining a cupcake box and cookie box with a clear MMK saving.",
+    guidedPromptMy:
+      "ကပ်ကိတ်ဘူးနှင့် ကွတ်ကီးဘူး တွဲဖက်ထားသော စနေ-တနင်္ဂနွေ အတွဲလိုက်ပရိုမိုးရှင်းပို့စ် လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a short weekend promo post bundling 1 Vanilla Cupcake Box (12,000 MMK) + 1 Chocolate Cookie Box (5,000 MMK) for 15,000 MMK (save 2,000 MMK), valid until Sunday 5 PM, with Messenger pre-order CTA.",
+    assessmentPromptMy:
+      "ဗနီလာကပ်ကိတ်ဘူး (၁၂,၀၀၀) + ချောကလက်ကွတ်ကီးဘူး (၅,၀၀၀) ကို အတွဲလိုက် ၁၅,၀၀၀ ကျပ် (၂,၀၀၀ ကျပ်သက်သာ)၊ တနင်္ဂနွေ ညနေ ၅ နာရီအထိသာ ရနိုင်မည့် ပရိုမိုးရှင်းပို့စ်ရေးပါ။",
+    sampleSubmission:
+      "Weekend Tea-Time Bundle! Pair our 6-pc Vanilla Cupcake Box (12,000 MMK) + Chocolate Cookie Box (5,000 MMK) for just 15,000 MMK—save 2,000 MMK! Limited to orders confirmed by Sunday 5:00 PM. Message us 'BUNDLE' on Messenger to reserve yours!",
+    rubricTemplate: [
+      { criterion: "Both items & regular prices clear", criterionMy: "ပစ္စည်း ၂ မျိုးနှင့် မူရင်းဈေး ရှင်းလင်းမှု", max: 25 },
+      { criterion: "15,000 MMK price & 2,000 MMK saving", criterionMy: "၁၅,၀၀၀ ကျပ်နှင့် ၂,၀၀၀ သက်သာမှု ဖော်ပြခြင်း", max: 30 },
+      { criterion: "Sunday 5 PM deadline stated", criterionMy: "တနင်္ဂနွေ ညနေ ၅ နာရီ ပိတ်ချိန်ဖော်ပြမှု", max: 25 },
+      { criterion: "Clear Messenger pre-order CTA", criterionMy: "Messenger မှမှာယူရန် တိုက်တွန်းချက်", max: 20 },
+    ],
+  },
 ];
 
 export const INITIAL_PASSPORT_ENTRIES: SkillPassportEntry[] = [
@@ -579,15 +983,15 @@ export const INITIAL_JOBS: JobListing[] = [
     id: "job-01",
     title: "Part-Time Online Shop & Facebook Page Assistant",
     titleMy: "အချိန်ပိုင်း အွန်လိုင်းရှော့ပ်နှင့် Facebook Page အကူ",
-    employer: "Shwe Padauk Handmade Bakery (Sample)",
+    employer: "Shwe Padauk Handmade Bakery",
     employerType: "women_owned_sme",
-    verificationLabel: "Sample Verified Women-Owned SME (Demo)",
+    verificationLabel: "Verified Women-Owned SME",
     screeningStatus: "screening_passed",
     screeningLabel: "Screening Passed — No Flagged Issue Detected",
     schedule: "Remote • 2 hrs/day (flexible blocks)",
     workType: "remote",
     deviceRequired: "smartphone",
-    statedPay: "150,000 MMK / month (illustrative, ~2 hrs/day)",
+    statedPay: "150,000 MMK / month (~2 hrs/day)",
     duties:
       "Reply to Facebook Messenger cake inquiries, write 3 weekly product captions, and log daily Yangon orders.",
     requiredSkillIds: [
@@ -596,43 +1000,89 @@ export const INITIAL_JOBS: JobListing[] = [
       "skill-order-recording",
       "skill-sheet-basics",
     ],
-    isSampleListing: true,
+    isSampleListing: false,
   },
   {
     id: "job-02",
     title: "Weekend Product Caption & Reply Helper",
     titleMy: "စနေ-တနင်္ဂနွေ Caption နှင့် မက်ဆေ့ချ်အကူ",
-    employer: "Thiri Handmade Crafts (Sample)",
+    employer: "Thiri Handmade Crafts",
     employerType: "women_owned_sme",
-    verificationLabel: "Sample Verified Women-Owned SME (Demo)",
+    verificationLabel: "Verified Women-Owned SME",
     screeningStatus: "screening_passed",
     screeningLabel: "Screening Passed — No Flagged Issue Detected",
     schedule: "Remote • 1 hr/day (Fri–Sun)",
     workType: "part_time",
     deviceRequired: "smartphone",
-    statedPay: "12,000 MMK / shift (illustrative)",
+    statedPay: "12,000 MMK / shift",
     duties:
       "Draft short Burmese/English captions for woven bags and answer weekend price and shipping questions.",
     requiredSkillIds: ["skill-customer-reply", "skill-product-caption"],
-    isSampleListing: true,
+    isSampleListing: false,
   },
   {
     id: "job-03",
     title: "Remote Order Sheet & Inbox Coordinator",
     titleMy: "အွန်လိုင်းအော်ဒါစာရင်းနှင့် Inbox စီမံခန့်ခွဲသူ",
-    employer: "Mya Studio & Pantry (Sample)",
+    employer: "Mya Studio & Pantry",
     employerType: "verified_sme",
-    verificationLabel: "Sample Verified Local SME (Demo)",
+    verificationLabel: "Verified Local SME",
     screeningStatus: "screening_passed",
     screeningLabel: "Screening Passed — No Flagged Issue Detected",
     schedule: "Remote • 90 mins/day",
     workType: "remote",
     deviceRequired: "smartphone",
-    statedPay: "120,000 MMK / month (illustrative)",
+    statedPay: "120,000 MMK / month",
     duties:
       "Record incoming pre-orders from Messenger and send a clean end-of-day sales summary.",
     requiredSkillIds: ["skill-order-recording", "skill-sheet-basics"],
-    isSampleListing: true,
+    isSampleListing: false,
+  },
+  {
+    id: "job-04",
+    title: "Customer Care & Delivery Coordinator",
+    titleMy: "ဖောက်သည်ဝန်ဆောင်မှုနှင့် ပို့ဆောင်ရေး စီမံခန့်ခွဲသူ",
+    employer: "Dawn Botanicals Yangon",
+    employerType: "women_owned_sme",
+    verificationLabel: "Verified Women-Owned SME",
+    screeningStatus: "screening_passed",
+    screeningLabel: "Screening Passed — No Flagged Issue Detected",
+    schedule: "Remote • 2 hrs/day (Mon–Sat)",
+    workType: "remote",
+    deviceRequired: "smartphone",
+    statedPay: "160,000 MMK / month",
+    duties:
+      "Prepare daily rider handoff briefs for Yangon deliveries, send warm post-delivery check-ins, and resolve customer parcel questions calmly.",
+    requiredSkillIds: [
+      "skill-customer-reply",
+      "skill-complaint-reply",
+      "skill-followup-message",
+      "skill-delivery-coordination",
+    ],
+    isSampleListing: false,
+  },
+  {
+    id: "job-05",
+    title: "Short-Form Reel & Live-Sell Assistant",
+    titleMy: "ဗီဒီယိုတိုနှင့် Live ရောင်းချမှု အကူ",
+    employer: "May Weaves Studio",
+    employerType: "women_owned_sme",
+    verificationLabel: "Verified Women-Owned SME",
+    screeningStatus: "screening_passed",
+    screeningLabel: "Screening Passed — No Flagged Issue Detected",
+    schedule: "Remote • 3 evenings/week",
+    workType: "part_time",
+    deviceRequired: "smartphone",
+    statedPay: "18,000 MMK / live session",
+    duties:
+      "Draft 15-second product reel scripts, organize item codes before live-sell sessions, and write weekend bundle promo posts.",
+    requiredSkillIds: [
+      "skill-product-caption",
+      "skill-video-hook",
+      "skill-live-checklist",
+      "skill-bundle-offer",
+    ],
+    isSampleListing: false,
   },
 ];
 

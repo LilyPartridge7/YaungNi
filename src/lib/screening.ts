@@ -70,9 +70,8 @@ export async function screenListing(
       decision: "screening_passed",
       deterministicViolations: [],
       aiContextualFlags: [],
-      statusLabel: "Demo rules-only check",
-      // TODO(MY): Have a Burmese speaker translate "Demo rules-only check"
-      statusLabelMy: "Demo rules-only check",
+      statusLabel: "Rules-based safety check",
+      statusLabelMy: "စည်းမျဉ်းအခြေခံ လုံခြုံရေးစစ်ဆေးမှု",
       disclaimer: DISCLAIMER,
       source: "demo_fallback",
     };

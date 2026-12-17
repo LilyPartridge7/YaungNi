@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -95,6 +95,24 @@ export function JobsTab({
     "I complete 15-minute daily remote tasks reliably on my smartphone and am excited to share my verified Skill Passport samples."
   );
   const [consentChecked, setConsentChecked] = useState(true);
+  const detailRef = useRef<HTMLDivElement | null>(null);
+
+  const openApplyFlow = (job: JobListing) => {
+    setSelectedJobId(job.id);
+    setApplyingJob(job);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleSelectJob = (jobId: string) => {
+    setSelectedJobId(jobId);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  };
 
   useEffect(() => {
     setRoleMode(accountRole);
@@ -168,6 +186,29 @@ export function JobsTab({
           </span>
         </div>
 
+        {/* Mobile Quick Submit Bar — avoids scrolling all the way down on small screens */}
+        <div className="lg:hidden rounded-2xl bg-white p-4 border border-[#EFE2D2] shadow-card flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-heading truncate">
+              {lang === "my" ? applyingJob.titleMy : applyingJob.title}
+            </p>
+            <p className="text-[11px] text-[#6B5446] tabular">
+              {match.matched.length}/{applyingJob.requiredSkillIds.length} skills ({match.coveragePercent}%)
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!consentChecked}
+            onClick={() => {
+              onSubmitApplication(applyingJob, introNote);
+              setApplyingJob(null);
+            }}
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-action text-white text-xs font-semibold shadow-warm hover:opacity-95 btn-tactile disabled:opacity-50"
+          >
+            {lang === "my" ? "လျှောက်လွှာတင်ရန်" : "Submit now"}
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Card: Applicant + Intro + Attached Skill Passport */}
           <div className="lg:col-span-8 rounded-3xl bg-white p-6 sm:p-8 border border-[#EFE2D2] shadow-card space-y-6">
@@ -186,7 +227,7 @@ export function JobsTab({
                 </div>
               </div>
               <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                Simulated Portfolio Application
+                Skill Passport Application
               </span>
             </div>
 
@@ -217,8 +258,8 @@ export function JobsTab({
 
               {matchedPassport.length === 0 ? (
                 <div className="rounded-2xl bg-[#FFF9F1] border border-[#EEDBC6] p-4 text-xs text-[#6B5446]">
-                  No matching Skill Passport samples yet — you can still submit a
-                  simulated application or practice a required skill first.
+                  No matching Skill Passport samples yet — you can still submit
+                  your application or practice a required skill first.
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -268,7 +309,7 @@ export function JobsTab({
               <span className="text-xs text-[#5C4435] leading-relaxed">
                 {lang === "my"
                   ? "ကျွန်မ၏ Skill Passport လက်တွေ့နမူနာများကို ဤအလုပ်ရှင်ထံ မျှဝေရန် သဘောတူပါသည်။ (အခမဲ့လျှောက်ထားမှု — ကြိုတင်ငွေ လုံးဝမပေးရပါ)"
-                  : "I consent to share the selected Skill Passport work samples above with this employer. I understand this is a simulated hackathon application and YAUNG NI strictly prohibits upfront fees."}
+                  : "I consent to share the selected Skill Passport work samples above with this employer. I understand YAUNG NI strictly prohibits upfront fees."}
               </span>
             </label>
           </div>
@@ -297,8 +338,8 @@ export function JobsTab({
                 className="w-full py-3 rounded-2xl bg-action text-white text-sm font-semibold shadow-warm hover:opacity-95 btn-tactile disabled:opacity-50"
               >
                 {lang === "my"
-                  ? "Demo လျှောက်လွှာသိမ်းရန်"
-                  : "Save demo application"}
+                  ? "လျှောက်လွှာတင်ရန်"
+                  : "Submit application"}
               </button>
               <button
                 type="button"
@@ -610,11 +651,18 @@ export function JobsTab({
                     const applied = applications.some((a) => a.jobId === job.id);
 
                     return (
-                      <button
+                      <div
                         key={job.id}
-                        type="button"
-                        onClick={() => setSelectedJobId(job.id)}
-                        className={`w-full text-left rounded-2xl p-4 border transition btn-tactile space-y-3 ${
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleSelectJob(job.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleSelectJob(job.id);
+                          }
+                        }}
+                        className={`w-full text-left rounded-2xl p-4 border transition cursor-pointer space-y-3 ${
                           isSelected
                             ? "bg-[#FFEBD6] border-[#E68A4C] shadow-sm"
                             : "bg-[#FFFDF9] border-[#F2E4D4] hover:bg-[#FFF8EE]"
@@ -642,22 +690,33 @@ export function JobsTab({
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <span className="text-xs font-bold text-heading tabular">
-                            {job.statedPay.split("(")[0].trim()}
-                          </span>
-                          <span
-                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full tabular ${
-                              applied
-                                ? "bg-emerald-100 text-emerald-900"
-                                : "bg-white text-brand-link border border-[#EEDBC6]"
-                            }`}
-                          >
-                            {applied
-                              ? "Applied"
-                              : `${match.coveragePercent}% coverage`}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-bold text-heading tabular">
+                              {job.statedPay.split("(")[0].trim()}
+                            </span>
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full tabular bg-white text-brand-link border border-[#EEDBC6]">
+                              {match.coveragePercent}%
+                            </span>
+                          </div>
+                          {applied ? (
+                            <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>{lang === "my" ? "လျှောက်ပြီး" : "Applied"}</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openApplyFlow(job);
+                              }}
+                              className="shrink-0 px-3 py-1.5 rounded-full bg-action text-white text-[11px] font-semibold shadow-sm hover:opacity-95 btn-tactile"
+                            >
+                              {lang === "my" ? "အမြန်လျှောက်ရန်" : "Quick apply"}
+                            </button>
+                          )}
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -677,7 +736,10 @@ export function JobsTab({
                 const nextGapSkill = match.missing[0];
 
                 return (
-                  <div className="lg:col-span-7 rounded-3xl bg-white p-6 sm:p-8 border border-[#EFE2D2] shadow-card space-y-6">
+                  <div
+                    ref={detailRef}
+                    className="lg:col-span-7 scroll-mt-24 rounded-3xl bg-white p-6 sm:p-8 border border-[#EFE2D2] shadow-card space-y-6"
+                  >
                     {/* Top Screening & Utility Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -746,6 +808,48 @@ export function JobsTab({
                           Zero-Fee Policy
                         </span>
                       </div>
+                    </div>
+
+                    {/* Primary Action Buttons — placed near the top for instant mobile & desktop applying */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={alreadyApplied}
+                        onClick={() => openApplyFlow(selectedJob)}
+                        className={`flex-1 py-3 px-6 rounded-2xl text-sm font-semibold transition btn-tactile inline-flex items-center justify-center gap-2 ${
+                          alreadyApplied
+                            ? "bg-emerald-100 text-emerald-900"
+                            : "bg-action text-white shadow-warm hover:opacity-95"
+                        }`}
+                      >
+                        {alreadyApplied ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>
+                              {lang === "my" ? "လျှောက်ထားပြီး" : "Application Sent"}
+                            </span>
+                          </>
+                        ) : (
+                          <span>
+                            {lang === "my"
+                              ? "ဤအလုပ်လျှောက်ရန်"
+                              : "Apply for this job"}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={onOpenPassport}
+                        className="flex-1 py-3 px-6 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
+                      >
+                        <BookMarked className="w-4 h-4" />
+                        <span>
+                          {lang === "my"
+                            ? "Skill Passport ကြည့်ရန်"
+                            : "View Skill Passport"}
+                        </span>
+                      </button>
                     </div>
 
                     {/* What you'll do */}
@@ -827,55 +931,14 @@ export function JobsTab({
                       )}
                     </div>
 
-                    {/* Primary Action Buttons (14_Jobs.png) */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                      <button
-                        type="button"
-                        disabled={alreadyApplied}
-                        onClick={() => setApplyingJob(selectedJob)}
-                        className={`flex-1 py-3 px-6 rounded-2xl text-sm font-semibold transition btn-tactile inline-flex items-center justify-center gap-2 ${
-                          alreadyApplied
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-action text-white shadow-warm hover:opacity-95"
-                        }`}
-                      >
-                        {alreadyApplied ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>
-                              {lang === "my" ? "လျှောက်ထားပြီး" : "Application Sent"}
-                            </span>
-                          </>
-                        ) : (
-                          <span>
-                            {lang === "my"
-                              ? "ဤအလုပ်လျှောက်ရန်"
-                              : "Apply for this job"}
-                          </span>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={onOpenPassport}
-                        className="flex-1 py-3 px-6 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
-                      >
-                        <BookMarked className="w-4 h-4" />
-                        <span>
-                          {lang === "my"
-                            ? "Skill Passport ကြည့်ရန်"
-                            : "View Skill Passport"}
-                        </span>
-                      </button>
-                    </div>
-
                     {/* Honest Safeguarding Disclosure */}
                     <p className="text-[11px] text-[#7A5E4B] pt-3 border-t border-[#F2E4D4] leading-relaxed">
                       <strong>Safeguarding Notice:</strong> Automated screening
                       reduces exposure to suspicious listings; it does not
-                      guarantee job safety. Prototype uses sample verification
-                      badges (no NRC/ID collected). In-person caregiving roles
-                      are deferred to Phase 2 pending safeguarding &amp; real eKYC.
+                      guarantee job safety. Verification badges do not require
+                      uploading sensitive NRC/ID photos. In-person caregiving
+                      roles are deferred to Phase 2 pending safeguarding &amp;
+                      real eKYC.
                     </p>
                   </div>
                 );
