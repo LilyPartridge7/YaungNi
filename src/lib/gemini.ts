@@ -2,54 +2,49 @@ import { GoogleGenAI } from "@google/genai";
 
 const MODEL_NAME = "gemini-2.5-flash";
 
+export type GeminiJsonOptions = {
+  timeoutMs?: number;
+  temperature?: number;
+};
+
 export async function generateGeminiJson<T>(
   systemInstruction: string,
   userPrompt: string,
-  timeoutMs = 12000
+  opts: GeminiJsonOptions = {}
 ): Promise<T | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    return null;
-  }
+  if (!apiKey) return null;
+
+  const { timeoutMs = 4500, temperature = 0.4 } = opts;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    const responsePromise = ai.models.generateContent({
+    const result = await ai.models.generateContent({
       model: MODEL_NAME,
       contents: userPrompt,
       config: {
         systemInstruction,
         responseMimeType: "application/json",
-        temperature: 0.4,
+        temperature,
+        abortSignal: controller.signal,
       },
     });
 
-    const timeoutPromise = new Promise<null>((resolve) => {
-      controller.signal.addEventListener("abort", () => resolve(null));
-    });
+    const raw = result.text?.trim();
+    if (!raw) return null;
 
-    const result = await Promise.race([responsePromise, timeoutPromise]);
-    clearTimeout(timer);
-
-    if (!result || typeof result === "object" && !("text" in result)) {
-      return null;
-    }
-
-    const rawText = result.text?.trim();
-    if (!rawText) return null;
-
-    const cleaned = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
+    const cleaned = raw
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
       .trim();
 
     return JSON.parse(cleaned) as T;
   } catch (err) {
-    console.warn("[YAUNG NI Gemini fallback]", err);
+    console.warn("[YAUNG NI Gemini fallback]", err instanceof Error ? err.message : err);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }

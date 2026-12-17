@@ -1,10 +1,21 @@
 export type Language = "en" | "my";
 
-export type SkillId =
+export type FlagshipSkillId =
   | "skill-customer-reply"
   | "skill-product-caption"
   | "skill-order-recording"
   | "skill-sheet-basics";
+
+export type SkillId =
+  | FlagshipSkillId
+  | "skill-menu-pricing"
+  | "skill-preorder-policy"
+  | "skill-product-photo-brief"
+  | "skill-daily-cashbook"
+  | "skill-weekly-profit"
+  | "skill-safe-payments"
+  | "skill-craft-story"
+  | "skill-packaging-care";
 
 export type DeviceType = "smartphone" | "laptop";
 
@@ -27,15 +38,18 @@ export interface RubricCriterion {
   criterionMy: string;
   score: number;
   max: number;
+  reason?: string;
 }
 
 export interface MicroTask {
   id: string;
+  trackId: string;
   skillId: SkillId;
   dayRange: string;
   title: string;
   titleMy: string;
   durationMinutes: number;
+  level: "Beginner" | "Practical";
   microLesson: string;
   microLessonMy: string;
   guidedPrompt: string;
@@ -48,6 +62,20 @@ export interface MicroTask {
     criterionMy: string;
     max: number;
   }>;
+}
+
+export interface SkillTrack {
+  id: string;
+  category: "Online Shop" | "Food Business" | "Finance & Safety" | "Crafts";
+  title: string;
+  titleMy: string;
+  subtitle: string;
+  subtitleMy: string;
+  durationLabel: string;
+  durationLabelMy: string;
+  sdgTag: string;
+  isFlagship?: boolean;
+  skillIds: SkillId[];
 }
 
 export interface SkillPassportEntry {
@@ -112,6 +140,8 @@ export interface SubmittedApplication {
   isSimulated: boolean;
 }
 
+export type ReactionType = "heart" | "bloom" | "spark";
+
 export interface CommunityCreation {
   id: string;
   userId?: string;
@@ -122,5 +152,7 @@ export interface CommunityCreation {
   tag: string;
   caption?: string;
   emoji: string;
+  createdAt?: string;
+  reactions?: Record<ReactionType, number>;
   isFromSupabase?: boolean;
 }

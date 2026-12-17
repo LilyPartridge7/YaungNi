@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { Language, MicroTask, SkillPassportEntry } from "@/lib/types";
+import { postJson } from "@/lib/postJson";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 import { NiNiAvatar } from "./NiNiAvatar";
 
 interface PracticeLabModalProps {
@@ -27,6 +29,7 @@ export function PracticeLabModal({
   onClose,
   onAssessmentComplete,
 }: PracticeLabModalProps) {
+  useDialogA11y(onClose);
   const [labMode, setLabMode] = useState<"guided" | "assessment">("guided");
   const [question, setQuestion] = useState("");
   const [mentorLoading, setMentorLoading] = useState(false);
@@ -49,18 +52,20 @@ export function PracticeLabModal({
     setMentorLoading(true);
     setMentorError(null);
     try {
-      const res = await fetch("/api/mentor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await postJson<{
+        hintEn: string;
+        hintMy: string;
+        checklist: string[];
+        source: string;
+      }>(
+        "/api/mentor",
+        {
           taskId: task.id,
           question: q,
           mode: "guided_practice",
-          demoMode,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Mentor error");
+        },
+        demoMode
+      );
       setMentorReply(data);
       if (!customQ) setQuestion("");
     } catch (e) {
@@ -84,17 +89,14 @@ export function PracticeLabModal({
     setEvalLoading(true);
     setEvalError(null);
     try {
-      const res = await fetch("/api/evaluate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await postJson<SkillPassportEntry>(
+        "/api/evaluate",
+        {
           taskId: task.id,
           submission,
-          demoMode,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Evaluation error");
+        },
+        demoMode
+      );
       setResult(data);
       onAssessmentComplete(data);
     } catch (e) {
@@ -111,13 +113,21 @@ export function PracticeLabModal({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="practice-lab-title"
+        className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter"
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#FFFDF9]/95 backdrop-blur border-b border-[#F2E4D4]">
           <div className="min-w-0 pr-3">
-            <h2 className="font-serif text-lg sm:text-xl font-semibold text-heading leading-snug truncate">
+            <h2
+              id="practice-lab-title"
+              className="font-serif text-lg sm:text-xl font-semibold text-heading leading-snug truncate"
+            >
               {lang === "my" ? task.titleMy : task.title}
             </h2>
-            <p className="text-xs text-[#7A5E4B] tabular">
+            <p className="text-xs text-[#5C4435] tabular">
               {task.dayRange} · {task.durationMinutes} min
             </p>
           </div>
@@ -237,9 +247,16 @@ export function PracticeLabModal({
 
               {mentorReply && (
                 <div className="rounded-2xl bg-white p-4 border border-[#EEDBC6] space-y-2.5 animate-view-enter">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-heading">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-link" />
-                    <span>NiNi</span>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-heading">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-brand-link" />
+                      <span>NiNi</span>
+                    </span>
+                    {mentorReply.source === "demo_fallback" && !demoMode && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                        Offline mode — practice estimate
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-heading leading-relaxed">
                     {lang === "my" ? mentorReply.hintMy : mentorReply.hintEn}
@@ -318,8 +335,8 @@ export function PracticeLabModal({
                     ? "စစ်ဆေးနေသည်..."
                     : "Evaluating..."
                   : lang === "my"
-                  ? "တင်သွင်းပြီး Bloom Book တွင်သိမ်းရန်"
-                  : "Submit to Bloom Book"}
+                  ? "တင်သွင်းပြီး Skill Passport တွင်သိမ်းရန်"
+                  : "Submit to Skill Passport"}
               </button>
             </div>
           )}
@@ -335,13 +352,28 @@ export function PracticeLabModal({
                     alt="NiNi"
                   />
                   <div>
-                    <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      {result.passed
-                        ? lang === "my"
-                          ? "Bloom Book တွင်သိမ်းပြီး"
-                          : "Saved to Bloom Book"
-                        : "Keep Practicing"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        {result.passed
+                          ? lang === "my"
+                            ? "Skill Passport တွင်သိမ်းပြီး"
+                            : "Saved to Skill Passport"
+                          : "Keep Practicing"}
+                      </span>
+                      <span
+                        className={`inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
+                          result.source === "gemini"
+                            ? "bg-sky-50 text-sky-900 border-sky-200"
+                            : "bg-amber-50 text-amber-900 border-amber-200"
+                        }`}
+                      >
+                        {result.source === "gemini"
+                          ? "AI-assessed practice evidence"
+                          : !demoMode
+                          ? "Offline mode — practice estimate"
+                          : "Practice estimate (rule-based)"}
+                      </span>
+                    </div>
                     <h3 className="font-serif text-2xl font-semibold text-heading mt-1 tabular">
                       {result.score} / 100
                     </h3>
@@ -371,6 +403,11 @@ export function PracticeLabModal({
                             style={{ width: `${pct}%` }}
                           />
                         </div>
+                        {r.reason && (
+                          <p className="text-xs text-[#5C4435] leading-snug">
+                            {r.reason}
+                          </p>
+                        )}
                       </div>
                     );
                   })}

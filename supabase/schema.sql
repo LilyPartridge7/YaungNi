@@ -84,32 +84,26 @@ create policy "Authenticated users can post own creations" on public.creations
   for insert to authenticated
   with check ((select auth.uid()) = user_id);
 
+drop policy if exists "Users can update own creations" on public.creations;
+create policy "Users can update own creations" on public.creations
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
 drop policy if exists "Users can delete own creations" on public.creations;
 create policy "Users can delete own creations" on public.creations
   for delete to authenticated
   using ((select auth.uid()) = user_id);
 
--- Jobs, Passport & Applications: Open for frictionless hackathon demo browsing/practice
+-- Jobs: Public read only; server-side API routes write using SUPABASE_SERVICE_ROLE_KEY
 drop policy if exists "Allow public read jobs" on public.jobs;
 create policy "Allow public read jobs" on public.jobs
   for select to anon, authenticated using (true);
 
+-- Lockdown: Remove public insert on jobs and public read/insert on passport & applications
+-- (Server routes use getSupabaseAdmin() with SUPABASE_SERVICE_ROLE_KEY which bypasses RLS)
 drop policy if exists "Allow public insert jobs" on public.jobs;
-create policy "Allow public insert jobs" on public.jobs
-  for insert to anon, authenticated with check (true);
-
 drop policy if exists "Allow public read passport" on public.skill_passport_entries;
-create policy "Allow public read passport" on public.skill_passport_entries
-  for select to anon, authenticated using (true);
-
 drop policy if exists "Allow public insert passport" on public.skill_passport_entries;
-create policy "Allow public insert passport" on public.skill_passport_entries
-  for insert to anon, authenticated with check (true);
-
 drop policy if exists "Allow public read applications" on public.applications;
-create policy "Allow public read applications" on public.applications
-  for select to anon, authenticated using (true);
-
 drop policy if exists "Allow public insert applications" on public.applications;
-create policy "Allow public insert applications" on public.applications
-  for insert to anon, authenticated with check (true);

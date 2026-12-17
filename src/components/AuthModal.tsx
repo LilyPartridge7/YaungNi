@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Lock, Mail, User, X } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 import { Language } from "@/lib/types";
 import { NiNiAvatar } from "./NiNiAvatar";
 
@@ -18,6 +19,7 @@ export function AuthModal({
   onClose,
   onSuccess,
 }: AuthModalProps) {
+  useDialogA11y(onClose);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -109,11 +111,19 @@ export function AuthModal({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter"
+      >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <NiNiAvatar pose="welcome" size="sm" alt="NiNi" />
-            <h2 className="font-serif text-xl font-semibold text-heading">
+            <h2
+              id="auth-modal-title"
+              className="font-serif text-xl font-semibold text-heading"
+            >
               {mode === "signup"
                 ? lang === "my"
                   ? "အကောင့်ဖွင့်ရန်"

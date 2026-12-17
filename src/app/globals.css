@@ -20,6 +20,10 @@ html {
   caret-color: #AF400E;
 }
 
+[lang="my"] {
+  line-height: 1.7;
+}
+
 body {
   background-color: var(--surface);
   color: var(--body);

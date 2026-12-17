@@ -1,11 +1,21 @@
 import {
+  CommunityCreation,
+  FlagshipSkillId,
   JobListing,
   MicroTask,
   SafetyCheckResult,
   SkillId,
   SkillPassportEntry,
+  SkillTrack,
   UserProfile,
 } from "./types";
+
+export const FLAGSHIP_SKILL_IDS: FlagshipSkillId[] = [
+  "skill-customer-reply",
+  "skill-product-caption",
+  "skill-order-recording",
+  "skill-sheet-basics",
+];
 
 export const SKILL_LABELS: Record<SkillId, { en: string; my: string }> = {
   "skill-customer-reply": {
@@ -24,14 +34,119 @@ export const SKILL_LABELS: Record<SkillId, { en: string; my: string }> = {
     en: "Basic Order Spreadsheet",
     my: "အခြေခံ စာရင်းဇယား စီမံခြင်း",
   },
+  "skill-menu-pricing": {
+    en: "Fair MMK Menu Pricing",
+    my: "မျှတသော မီနူးဈေးနှုန်း သတ်မှတ်ခြင်း",
+  },
+  "skill-preorder-policy": {
+    en: "Clear Pre-Order Policy",
+    my: "ကြိုတင်မှာယူမှု စည်းကမ်းရေးသားခြင်း",
+  },
+  "skill-product-photo-brief": {
+    en: "Smartphone Product Photo Plan",
+    my: "ဖုန်းဖြင့် ကုန်ပစ္စည်းဓာတ်ပုံ ရိုက်ကူးခြင်း",
+  },
+  "skill-daily-cashbook": {
+    en: "Daily Cashbook Log",
+    my: "နေ့စဉ် ဝင်ငွေ/ထွက်ငွေ မှတ်တမ်း",
+  },
+  "skill-weekly-profit": {
+    en: "Weekly Profit Summary",
+    my: "အပတ်စဉ် အမြတ်အစွန်း ပေါင်းချုပ်",
+  },
+  "skill-safe-payments": {
+    en: "Safe Payments & Scam Check",
+    my: "လုံခြုံသော ငွေပေးချေမှုနှင့် လိမ်လည်မှုစစ်ဆေးခြင်း",
+  },
+  "skill-craft-story": {
+    en: "Artisan Story Listing",
+    my: "လက်မှုလက်ရာ ဇာတ်လမ်းမိတ်ဆက်",
+  },
+  "skill-packaging-care": {
+    en: "Packaging & Care Card",
+    my: "ထုပ်ပိုးမှုနှင့် ထိန်းသိမ်းနည်းကတ်",
+  },
 };
 
+export const SKILL_TRACKS: SkillTrack[] = [
+  {
+    id: "track-online-shop",
+    category: "Online Shop",
+    title: "SME Online Shop & Social Media Assistant",
+    titleMy: "SME အွန်လိုင်းဆိုင်နှင့် Social Media အကူ",
+    subtitle:
+      "Flagship 14-day beginner sprint mapped directly to remote SME micro-jobs.",
+    subtitleMy:
+      "အိမ်မှလုပ်ကိုင်နိုင်သော SME အချိန်ပိုင်းအလုပ်များနှင့် တိုက်ရိုက်ချိတ်ဆက်ထားသည့် ၁၄ ရက်တာ သင်တန်း။",
+    durationLabel: "4 skill checks · 15 min/day",
+    durationLabelMy: "သင်ခန်းစာ ၄ ခု · တစ်နေ့ ၁၅ မိနစ်",
+    sdgTag: "SDG 5.b · Flagship",
+    isFlagship: true,
+    skillIds: [
+      "skill-customer-reply",
+      "skill-product-caption",
+      "skill-order-recording",
+      "skill-sheet-basics",
+    ],
+  },
+  {
+    id: "track-home-bakery",
+    category: "Food Business",
+    title: "Home Bakery & Food Storefront",
+    titleMy: "အိမ်တွင်းမုန့်ဖုတ်နှင့် အစားအစာဆိုင် စတင်ခြင်း",
+    subtitle:
+      "Price homemade batches fairly, set deposit-free pre-order rules, and showcase dishes from your phone.",
+    subtitleMy:
+      "အိမ်လုပ်မုန့်များကို အမြတ်ကျန်အောင် ဈေးသတ်မှတ်နည်း၊ ကြိုမှာစနစ်နှင့် ဖုန်းဓာတ်ပုံရိုက်နည်းများ။",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 5.5 · Women Entrepreneurs",
+    skillIds: [
+      "skill-menu-pricing",
+      "skill-preorder-policy",
+      "skill-product-photo-brief",
+    ],
+  },
+  {
+    id: "track-finance-safety",
+    category: "Finance & Safety",
+    title: "Women's SME Bookkeeping & Scam Safety",
+    titleMy: "အမျိုးသမီး SME စာရင်းကိုင်နှင့် အွန်လိုင်းလုံခြုံရေး",
+    subtitle:
+      "Separate household and shop cashflow, calculate weekly profit, and spot fake payment slips or fee scams.",
+    subtitleMy:
+      "အိမ်သုံးငွေနှင့် ဆိုင်ငွေခွဲခြားနည်း၊ အပတ်စဉ်အမြတ်တွက်နည်းနှင့် အွန်လိုင်းလိမ်လည်မှု ကာကွယ်နည်း။",
+    durationLabel: "3 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၃ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 8 · Financial Resilience",
+    skillIds: [
+      "skill-daily-cashbook",
+      "skill-weekly-profit",
+      "skill-safe-payments",
+    ],
+  },
+  {
+    id: "track-handmade-crafts",
+    category: "Crafts",
+    title: "Handmade Crafts & Artisan Storefront",
+    titleMy: "လက်မှုပညာနှင့် အွန်လိုင်းလက်ရာဆိုင်",
+    subtitle:
+      "Tell the story behind woven or handmade goods and write care cards that build repeat buyers.",
+    subtitleMy:
+      "လက်ရက်/လက်မှုပစ္စည်းများ၏ တန်ဖိုးကို ဖော်ပြနည်းနှင့် ဖောက်သည်ယုံကြည်မှုတည်ဆောက်နည်း။",
+    durationLabel: "2 skill checks · 15 min/lesson",
+    durationLabelMy: "သင်ခန်းစာ ၂ ခု · ၁၅ မိနစ်စီ",
+    sdgTag: "SDG 5.1 · Creative Income",
+    skillIds: ["skill-craft-story", "skill-packaging-care"],
+  },
+];
+
 export const DEMO_MA_AYE_PROFILE: UserProfile = {
-  name: "Ma Aye",
-  nameMy: "မအေး",
-  bio: "Flexible remote learner • Online Shop & Social Media",
-  bioMy: "အိမ်မှ အချိန်ပိုင်းလေ့လာသူ • အွန်လိုင်းဆိုင်နှင့် Social Media",
-  isDemoProfile: false,
+  name: "Ma Aye (Demo)",
+  nameMy: "မအေး (နမူနာ)",
+  bio: "4-year career gap • 60 mins/day in 15-min blocks • Smartphone learner",
+  bioMy: "၄ နှစ် အလုပ်နားထားသူ • တစ်နေ့ ၆၀ မိနစ် (၁၅ မိနစ်ပိုင်း) • ဖုန်းဖြင့်လေ့လာသူ",
+  isDemoProfile: true,
   dailyTotalMinutes: 60,
   uninterruptedBlockMinutes: 15,
   device: "smartphone",
@@ -41,13 +156,16 @@ export const DEMO_MA_AYE_PROFILE: UserProfile = {
 };
 
 export const CURATED_TASKS: MicroTask[] = [
+  // ---- TRACK 1: SME ONLINE SHOP (FLAGSHIP 4 SKILLS) ----
   {
     id: "task-01",
+    trackId: "track-online-shop",
     skillId: "skill-customer-reply",
     dayRange: "Days 1–3",
     title: "Warm & Clear Customer Reply",
     titleMy: "ဖောက်သည်မေးခွန်းကို နွေးထွေးရှင်းလင်းစွာ ဖြေကြားခြင်း",
     durationMinutes: 15,
+    level: "Beginner",
     microLesson:
       "Use the 3-step reply formula: (1) Polite greeting, (2) Exact price & delivery time, (3) Simple question to confirm the order.",
     microLessonMy:
@@ -71,11 +189,13 @@ export const CURATED_TASKS: MicroTask[] = [
   },
   {
     id: "task-02",
+    trackId: "track-online-shop",
     skillId: "skill-product-caption",
     dayRange: "Days 4–6",
     title: "Social Media Product Caption",
     titleMy: "ကုန်ပစ္စည်းမိတ်ဆက် Social Media Caption ရေးသားခြင်း",
     durationMinutes: 15,
+    level: "Beginner",
     microLesson:
       "A strong SME product post has 4 parts: (1) Warm hook, (2) Key product details, (3) Clear price in MMK, (4) Easy pre-order instruction.",
     microLessonMy:
@@ -99,11 +219,13 @@ export const CURATED_TASKS: MicroTask[] = [
   },
   {
     id: "task-03",
+    trackId: "track-online-shop",
     skillId: "skill-order-recording",
     dayRange: "Days 7–9",
     title: "Structured Customer Order Note",
     titleMy: "ဖောက်သည်အော်ဒါ စနစ်တကျ မှတ်တမ်းတင်ခြင်း",
     durationMinutes: 15,
+    level: "Beginner",
     microLesson:
       "Never lose an order in chat! Always extract 5 fields: Customer Name, Phone, Item + Qty, Total MMK, and Delivery Township/Time.",
     microLessonMy:
@@ -127,11 +249,13 @@ export const CURATED_TASKS: MicroTask[] = [
   },
   {
     id: "task-04",
+    trackId: "track-online-shop",
     skillId: "skill-sheet-basics",
     dayRange: "Days 10–14",
     title: "Daily Sales & Order Sheet Summary",
     titleMy: "နေ့စဉ်အရောင်းစာရင်း အကျဉ်းချုပ်ပြုစုခြင်း",
     durationMinutes: 15,
+    level: "Beginner",
     microLesson:
       "Small shop owners love clear end-of-day summaries: count total orders, sum total revenue, and flag any unpaid or pending deliveries.",
     microLessonMy:
@@ -151,6 +275,252 @@ export const CURATED_TASKS: MicroTask[] = [
       { criterion: "Total revenue accuracy", criterionMy: "စုစုပေါင်းရောင်းရငွေ မှန်ကန်မှု", max: 30 },
       { criterion: "Paid vs. COD separation", criterionMy: "ငွေရှင်းပြီးနှင့် COD ခွဲခြားဖော်ပြမှု", max: 25 },
       { criterion: "Clear owner-ready formatting", criterionMy: "ဆိုင်ရှင်ဖတ်ရလွယ်ကူအောင် စီစဉ်မှု", max: 20 },
+    ],
+  },
+
+  // ---- TRACK 2: HOME BAKERY & FOOD STOREFRONT ----
+  {
+    id: "task-05",
+    trackId: "track-home-bakery",
+    skillId: "skill-menu-pricing",
+    dayRange: "Lesson 1",
+    title: "Costing & Fair MMK Menu Pricing",
+    titleMy: "ကုန်ကျစရိတ်တွက်ချက်၍ မျှတသော ဈေးနှုန်းသတ်မှတ်ခြင်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Never underprice your labor! Add ingredients + packaging + electricity/gas, then add a 35–45% margin for your skill and time.",
+    microLessonMy:
+      "မိမိလုပ်အားခကို မမေ့ပါနှင့်။ ကုန်ကြမ်း + ထုပ်ပိုးခ + မီး/ဂတ်စ်စရိတ်ကို ပေါင်းပြီး အမြတ် ၃၅–၄၅% ထည့်တွက်ပါ။",
+    guidedPrompt:
+      "A batch of 4 banana bread loaves costs 16,000 MMK in ingredients and 2,000 MMK in boxes. Ask NiNi how to calculate cost per loaf and fair selling price.",
+    guidedPromptMy:
+      "ငှက်ပျောကိတ် ၄ လုံးအတွက် ကုန်ကြမ်း ၁၆,၀၀၀ ကျပ်နှင့် ဘူးခ ၂,၀၀၀ ကျပ်ကုန်ပါက တစ်လုံးဈေးနှုန်းတွက်နည်းကို NiNi ကိုမေးပါ။",
+    assessmentPrompt:
+      "Calculate the cost per loaf and propose a fair selling price (with ~40% margin) for 4 homemade banana bread loaves: Ingredients 16,000 MMK + Boxes 2,000 MMK + Gas/Time 2,000 MMK.",
+    assessmentPromptMy:
+      "အိမ်လုပ်ငှက်ပျောကိတ် ၄ လုံး (ကုန်ကြမ်း ၁၆,၀၀၀ + ဘူး ၂,၀၀၀ + ဂတ်စ်/အချိန် ၂,၀၀၀) အတွက် တစ်လုံးကုန်ကျစရိတ်နှင့် ၄၀% အမြတ်ပါ ရောင်းဈေးကို တွက်ပြပါ။",
+    sampleSubmission:
+      "Total batch cost: 20,000 MMK (5,000 MMK per loaf). Adding a 40% margin (2,000 MMK), the fair selling price is 7,000 MMK per loaf, earning 8,000 MMK net profit per batch.",
+    rubricTemplate: [
+      { criterion: "Accurate unit cost calculation", criterionMy: "တစ်ခုချင်း ကုန်ကျစရိတ် မှန်ကန်မှု", max: 30 },
+      { criterion: "Fair profit margin included", criterionMy: "မျှတသော အမြတ်ထည့်တွက်မှု", max: 25 },
+      { criterion: "Clear customer-ready MMK price", criterionMy: "ရှင်းလင်းသော ရောင်းဈေးဖော်ပြမှု", max: 25 },
+      { criterion: "Brief profit summary", criterionMy: "အမြတ်အကျဉ်းချုပ် ရှင်းလင်းမှု", max: 20 },
+    ],
+  },
+  {
+    id: "task-06",
+    trackId: "track-home-bakery",
+    skillId: "skill-preorder-policy",
+    dayRange: "Lesson 2",
+    title: "Friendly Pre-Order & Delivery Policy",
+    titleMy: "ရှင်းလင်းသော ကြိုတင်မှာယူမှုနှင့် ပို့ဆောင်မှုစည်းကမ်း",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "Clear boundaries protect your caregiving time! State your order cutoff time, baking days, delivery fee, and payment options (COD / KBZPay) in 4 short lines.",
+    microLessonMy:
+      "မိသားစုအချိန်ကို ကာကွယ်ရန် အော်ဒါပိတ်ချိန်၊ မုန့်ဖုတ်ရက်၊ ပို့ခနှင့် ငွေချေနည်း (COD / KBZPay) ကို ရှင်းလင်းစွာ ကြိုတင်ဖော်ပြပါ။",
+    guidedPrompt:
+      "Draft a polite 4-line pre-order notice for a weekend home kitchen so customers know when to order.",
+    guidedPromptMy:
+      "စနေ-တနင်္ဂနွေ အိမ်တွင်းမုန့်ဆိုင်အတွက် ဖောက်သည်များ နားလည်လွယ်မည့် ကြိုမှာစည်းကမ်း ၄ ကြောင်း လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a short, friendly pre-order policy for your home bakery: Orders close Friday 6 PM, fresh delivery Saturday 2–5 PM (2,000 MMK Yangon delivery), COD or KBZPay accepted.",
+    assessmentPromptMy:
+      "သောကြာ ညနေ ၆ နာရီ အော်ဒါပိတ်၊ စနေ နေ့လယ် ၂–၅ နာရီပို့ (ရန်ကုန်ပို့ခ ၂,၀၀၀ ကျပ်)၊ COD သို့မဟုတ် KBZPay လက်ခံကြောင်း ယဉ်ကျေးသော ကြိုမှာစည်းကမ်းရေးပါ။",
+    sampleSubmission:
+      "How to Pre-Order: (1) Orders close every Friday at 6:00 PM. (2) Freshly baked & delivered Saturday 2–5 PM. (3) Yangon delivery fee: 2,000 MMK. (4) Pay via COD or KBZPay upon confirmation.",
+    rubricTemplate: [
+      { criterion: "Order cutoff time clear", criterionMy: "အော်ဒါပိတ်ချိန် တိကျမှု", max: 25 },
+      { criterion: "Delivery window & fee stated", criterionMy: "ပို့ဆောင်ချိန်နှင့် ပို့ခဖော်ပြမှု", max: 25 },
+      { criterion: "Payment options included", criterionMy: "ငွေပေးချေနည်း ပါဝင်မှု", max: 25 },
+      { criterion: "Warm, respectful tone", criterionMy: "နွေးထွေးယဉ်ကျေးမှု", max: 25 },
+    ],
+  },
+  {
+    id: "task-07",
+    trackId: "track-home-bakery",
+    skillId: "skill-product-photo-brief",
+    dayRange: "Lesson 3",
+    title: "Smartphone Product Photo & Caption Plan",
+    titleMy: "ဖုန်းဖြင့် ကုန်ပစ္စည်းဓာတ်ပုံနှင့် မိတ်ဆက်စာစီစဉ်ခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "No studio needed! Use soft window daylight, a clean neutral cloth background, one close-up texture shot, and one box shot showing exact portion size.",
+    microLessonMy:
+      "စတူဒီယိုမလိုပါ။ ပြတင်းပေါက်သဘာဝအလင်းရောင်၊ ရိုးရှင်းသောနောက်ခံအခင်း၊ အနီးကပ်ပုံတစ်ပုံနှင့် ဘူးအရွယ်အစားပြပုံတစ်ပုံ ရိုက်ပါ။",
+    guidedPrompt:
+      "Plan a 2-photo smartphone shoot near a window for homemade steamed buns or cookies.",
+    guidedPromptMy:
+      "အိမ်လုပ်မုန့်များအတွက် ပြတင်းပေါက်အလင်းရောင်ဖြင့် ဖုန်းဓာတ်ပုံ ၂ ပုံ ရိုက်ကူးရန် အစီအစဉ်ဆွဲပါ။",
+    assessmentPrompt:
+      "Write a quick 3-point smartphone photo plan + 1-line caption for a 6-piece homemade brownie box (8,000 MMK): specify lighting, background, and 2 angles.",
+    assessmentPromptMy:
+      "ဘရောင်းနီ ၆ ခုဘူး (၈,၀၀၀ ကျပ်) အတွက် အလင်းရောင်၊ နောက်ခံနှင့် ဓာတ်ပုံရှုထောင့် ၂ ခုပါဝင်သော အစီအစဉ်နှင့် Caption တစ်ကြောင်းရေးပါ။",
+    sampleSubmission:
+      "Photo Plan: (1) Natural morning window light from the side. (2) Clean cream linen cloth + wooden plate. (3) Shot 1: top-down full 6-piece box; Shot 2: 45-degree close-up showing fudgy center. Caption: Rich homemade brownies — 6 pieces for 8,000 MMK, baked fresh to order!",
+    rubricTemplate: [
+      { criterion: "Natural lighting setup", criterionMy: "သဘာဝအလင်းရောင် အသုံးပြုမှု", max: 25 },
+      { criterion: "Clean background styling", criterionMy: "သပ်ရပ်သော နောက်ခံပြင်ဆင်မှု", max: 25 },
+      { criterion: "Two clear camera angles", criterionMy: "ရှုထောင့် ၂ မျိုး ရှင်းလင်းမှု", max: 25 },
+      { criterion: "Matching price caption", criterionMy: "ဈေးနှုန်းပါ Caption ကိုက်ညီမှု", max: 25 },
+    ],
+  },
+
+  // ---- TRACK 3: WOMEN'S SME BOOKKEEPING & SCAM SAFETY ----
+  {
+    id: "task-08",
+    trackId: "track-finance-safety",
+    skillId: "skill-daily-cashbook",
+    dayRange: "Lesson 1",
+    title: "Household vs. Shop Daily Cashbook",
+    titleMy: "အိမ်သုံးငွေနှင့် ဆိုင်ငွေခွဲခြား မှတ်တမ်းတင်ခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Mixing family groceries with shop cash hides real profit. Log only business Money In and business Money Out, and mark household drawings separately.",
+    microLessonMy:
+      "အိမ်သုံးစရိတ်နှင့် ဆိုင်ငွေရောထွေးပါက အမြတ်မသိနိုင်ပါ။ ဆိုင်ဝင်ငွေ၊ ဆိုင်ထွက်ငွေနှင့် အိမ်သုံးထုတ်ယူငွေကို ခွဲမှတ်ပါ။",
+    guidedPrompt:
+      "Sort 4 daily cash movements into Shop Income, Shop Expense, and Household Drawing.",
+    guidedPromptMy:
+      "တစ်နေ့တာ ငွေအဝင်အထွက် ၄ ခုကို ဆိုင်ဝင်ငွေ၊ ဆိုင်စရိတ်နှင့် အိမ်သုံးငွေအဖြစ် ခွဲခြားလေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "Create a clean daily cashbook from these 4 items: Sales +45,000 MMK; Flour & packaging -18,000 MMK; Delivery rider -4,000 MMK; Family dinner groceries -7,000 MMK. Show Shop Net Cash separately from Household Drawing.",
+    assessmentPromptMy:
+      "အရောင်း +၄၅,၀၀၀၊ ဂျုံနှင့်ဘူး -၁၈,၀၀၀၊ ပို့ဆောင်ခ -၄,၀၀၀၊ အိမ်သုံးဟင်းဖိုး -၇,၀၀၀ ကို ဆိုင်အသားတင်ငွေနှင့် အိမ်သုံးငွေခွဲ၍ စာရင်းပြုစုပါ။",
+    sampleSubmission:
+      "Shop Income: +45,000 MMK | Shop Expenses: -22,000 MMK (Flour/boxes 18,000 + Rider 4,000) | Shop Net Cash: +23,000 MMK. Household Drawing (separate): -7,000 MMK. Cash Remaining: 16,000 MMK.",
+    rubricTemplate: [
+      { criterion: "Accurate shop income & expenses", criterionMy: "ဆိုင်ဝင်ငွေနှင့် စရိတ်တိကျမှု", max: 30 },
+      { criterion: "Household expense separated", criterionMy: "အိမ်သုံးငွေ ခွဲခြားဖော်ပြမှု", max: 30 },
+      { criterion: "Correct shop net cash", criterionMy: "ဆိုင်အသားတင်ငွေ မှန်ကန်မှု", max: 20 },
+      { criterion: "Readable bookkeeping layout", criterionMy: "ဖတ်ရလွယ်ကူသော စာရင်းပုံစံ", max: 20 },
+    ],
+  },
+  {
+    id: "task-09",
+    trackId: "track-finance-safety",
+    skillId: "skill-weekly-profit",
+    dayRange: "Lesson 2",
+    title: "Weekly Profit & Restock Budget",
+    titleMy: "အပတ်စဉ် အမြတ်အစွန်းနှင့် ကုန်ကြမ်းပြန်ဝယ်ရန် ဘတ်ဂျက်",
+    durationMinutes: 15,
+    level: "Practical",
+    microLesson:
+      "At week's end, split net profit into 3 simple buckets: Restock/Tools (50%), Family Paycheck (35%), and Emergency Savings (15%).",
+    microLessonMy:
+      "အပတ်ကုန်တိုင်း အသားတင်အမြတ်ကို ကုန်ကြမ်းပြန်ဝယ်ရန် (၅၀%)၊ မိသားစုသုံး (၃၅%) နှင့် အရေးပေါ်စုငွေ (၁၅%) ဟု ခွဲဝေပါ။",
+    guidedPrompt:
+      "Calculate weekly profit from 180,000 MMK sales and 100,000 MMK expenses, then divide into savings and restock.",
+    guidedPromptMy:
+      "တစ်ပတ်ရောင်းရငွေ ၁၈၀,၀၀၀ နှင့် ကုန်ကျစရိတ် ၁၀၀,၀၀၀ မှ အမြတ်ကို ခွဲဝေတွက်ချက်လေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "Your shop made 180,000 MMK in weekly sales with 100,000 MMK in total costs. Compute weekly net profit and allocate 50% Restock, 35% Family Income, and 15% Emergency Savings.",
+    assessmentPromptMy:
+      "တစ်ပတ်အရောင်း ၁၈၀,၀၀၀ ကျပ်နှင့် စရိတ် ၁၀၀,၀၀၀ ကျပ်မှ အသားတင်အမြတ်ကိုတွက်၍ ကုန်ကြမ်း ၅၀%၊ မိသားစု ၃၅% နှင့် စုငွေ ၁၅% ခွဲဝေပြပါ။",
+    sampleSubmission:
+      "Weekly Net Profit: 80,000 MMK (180,000 - 100,000). Allocation: Restock (50%) = 40,000 MMK | Family Income (35%) = 28,000 MMK | Emergency Savings (15%) = 12,000 MMK.",
+    rubricTemplate: [
+      { criterion: "Correct weekly net profit", criterionMy: "အပတ်စဉ် အမြတ်မှန်ကန်မှု", max: 30 },
+      { criterion: "Accurate 50/35/15 split", criterionMy: "၅၀/၃၅/၁၅ ခွဲဝေတွက်ချက်မှု မှန်ကန်ခြင်း", max: 35 },
+      { criterion: "Clear MMK amounts", criterionMy: "ကျပ်ပမာဏ ရှင်းလင်းမှု", max: 20 },
+      { criterion: "Concise weekly summary", criterionMy: "အကျဉ်းချုပ် ပြည့်စုံမှု", max: 15 },
+    ],
+  },
+  {
+    id: "task-10",
+    trackId: "track-finance-safety",
+    skillId: "skill-safe-payments",
+    dayRange: "Lesson 3",
+    title: "Digital Payment & Job Scam Check",
+    titleMy: "ဒစ်ဂျစ်တယ်ငွေပေးချေမှုနှင့် အလုပ်လိမ်လည်မှု စစ်ဆေးခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Three golden safety rules: (1) Never pay a deposit or registration fee to get a job, (2) Never share KBZPay/WavePay PINs or OTPs, (3) Always check your own wallet app balance—not just a screenshot.",
+    microLessonMy:
+      "လုံခြုံရေးစည်းမျဉ်း ၃ ချက် — (၁) အလုပ်ရရန် ကြိုတင်ငွေ/စပေါ်ငွေ လုံးဝမပေးပါနှင့်၊ (၂) PIN နှင့် OTP မမျှဝေပါနှင့်၊ (၃) Screenshot တစ်ခုတည်းမယုံဘဲ မိမိအကောင့်ထဲ ငွေဝင်မဝင် စစ်ပါ။",
+    guidedPrompt:
+      "Spot the red flags in a suspicious online job message asking for a 20,000 MMK starter deposit and OTP.",
+    guidedPromptMy:
+      "စပေါ်ငွေ ၂၀,၀၀၀ ကျပ်နှင့် OTP တောင်းသော သံသယဖြစ်ဖွယ် အလုပ်မက်ဆေ့ချ်မှ အန္တရာယ်လက္ခဏာများကို ရှာဖွေလေ့ကျင့်ပါ။",
+    assessmentPrompt:
+      "A stranger messages: 'Easy typing job 400,000 MMK/week! Transfer 20,000 MMK registration deposit and send your KBZPay OTP to activate.' List 3 red flags and write a safe 1-line refusal.",
+    assessmentPromptMy:
+      "'တစ်ပတ် ၄ သိန်းရ စာရိုက်အလုပ်! ဝင်ကြေး ၂၀,၀၀၀ လွှဲပြီး KBZPay OTP ပေးပါ' ဟု စာပို့လာပါက အန္တရာယ်အချက် ၃ ချက်နှင့် လုံခြုံစွာငြင်းပယ်စာ ၁ ကြောင်းရေးပါ။",
+    sampleSubmission:
+      "Red Flags: (1) Demands a 20,000 MMK upfront registration deposit. (2) Asks for a private KBZPay OTP code. (3) Promises unrealistic easy pay (400,000 MMK/week). Safe Refusal: I do not pay upfront job fees or share OTP codes; I am blocking and reporting this listing.",
+    rubricTemplate: [
+      { criterion: "Identifies upfront-fee trap", criterionMy: "ကြိုတင်ငွေတောင်းမှုကို ဖော်ထုတ်နိုင်ခြင်း", max: 30 },
+      { criterion: "Identifies OTP/PIN risk", criterionMy: "OTP/PIN အန္တရာယ်ကို သိရှိခြင်း", max: 30 },
+      { criterion: "Spots unrealistic pay claim", criterionMy: "မဖြစ်နိုင်သော လစာမက်လုံးကို သတိပြုခြင်း", max: 20 },
+      { criterion: "Clear, safe refusal action", criterionMy: "လုံခြုံစွာ ငြင်းပယ်/တိုင်ကြားနိုင်ခြင်း", max: 20 },
+    ],
+  },
+
+  // ---- TRACK 4: HANDMADE CRAFTS & ARTISAN STOREFRONT ----
+  {
+    id: "task-11",
+    trackId: "track-handmade-crafts",
+    skillId: "skill-craft-story",
+    dayRange: "Lesson 1",
+    title: "Artisan Story Product Listing",
+    titleMy: "လက်မှုလက်ရာ ဇာတ်လမ်းနှင့် ကုန်ပစ္စည်းမိတ်ဆက်",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "Buyers pay more when they feel the human craft: share who made it, the material/size, how long it took, the MMK price, and how to order.",
+    microLessonMy:
+      "လက်မှုပစ္စည်း၏ တန်ဖိုးကို ဖောက်သည်ခံစားနိုင်ရန် ဖန်တီးသူ၊ ပစ္စည်းအမျိုးအစား/အရွယ်အစား၊ ဈေးနှုန်းနှင့် မှာယူနည်းကို ဖော်ပြပါ။",
+    guidedPrompt:
+      "Write a warm product listing for a handwoven cotton tote bag made by a Mandalay artisan.",
+    guidedPromptMy:
+      "မန္တလေးလက်မှုပညာရှင် ဖန်တီးသော လက်ရက်ချည်အိတ်အတွက် နွေးထွေးသော မိတ်ဆက်စာ လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a short storefront listing for a handwoven natural-dye cotton tote bag (size 14×16 in, fits a laptop, 18,500 MMK, 5-day nationwide delivery).",
+    assessmentPromptMy:
+      "သဘာဝဆေးဆိုး လက်ရက်ချည်အိတ် (၁၄×၁၆ လက်မ၊ Laptop ဆံ့၊ ၁၈,၅၀၀ ကျပ်၊ တစ်နိုင်ငံလုံး ၅ ရက်အတွင်းပို့) အတွက် မိတ်ဆက်စာရေးပါ။",
+    sampleSubmission:
+      "Handwoven with natural-dyed Myanmar cotton by our women's craft circle! Spacious 14×16 inch everyday tote that fits a laptop comfortably. 18,500 MMK with 5-day nationwide delivery — message us to reserve your color.",
+    rubricTemplate: [
+      { criterion: "Authentic artisan story", criterionMy: "လက်မှုတန်ဖိုး ဖော်ပြနိုင်မှု", max: 25 },
+      { criterion: "Material & size accuracy", criterionMy: "အရွယ်အစားနှင့် ပစ္စည်းတိကျမှု", max: 25 },
+      { criterion: "Clear MMK price & delivery", criterionMy: "ဈေးနှုန်းနှင့် ပို့ဆောင်ချိန်ရှင်းလင်းမှု", max: 25 },
+      { criterion: "Warm call to action", criterionMy: "မှာယူရန် တိုက်တွန်းချက်", max: 25 },
+    ],
+  },
+  {
+    id: "task-12",
+    trackId: "track-handmade-crafts",
+    skillId: "skill-packaging-care",
+    dayRange: "Lesson 2",
+    title: "Thank-You & Product Care Card",
+    titleMy: "ကျေးဇူးတင်လွှာနှင့် ထိန်းသိမ်းနည်းကတ် ရေးသားခြင်း",
+    durationMinutes: 15,
+    level: "Beginner",
+    microLesson:
+      "A 4-line care card inside every parcel reduces complaints and turns first-time buyers into repeat supporters.",
+    microLessonMy:
+      "ပါဆယ်တိုင်းထဲတွင် ကျေးဇူးတင်စကားနှင့် ထိန်းသိမ်းနည်း ၄ ကြောင်းထည့်ပေးခြင်းဖြင့် ဖောက်သည်အမြဲတမ်းပြန်ဝယ်စေပါသည်။",
+    guidedPrompt:
+      "Write a short thank-you & wash-care card for a handmade natural-dye cotton bag.",
+    guidedPromptMy:
+      "သဘာဝဆေးဆိုး ချည်အိတ်အတွက် ကျေးဇူးတင်စကားနှင့် လျှော်ဖွပ်ထိန်းသိမ်းနည်းကတ် လေ့ကျင့်ရေးပါ။",
+    assessmentPrompt:
+      "Write a concise thank-you & care card for buyers of a handwoven cotton tote: thank them for supporting women artisans, advise gentle cold hand-wash and shade dry, and invite feedback.",
+    assessmentPromptMy:
+      "အမျိုးသမီးလက်မှုပညာရှင်များကို အားပေးမှုအတွက် ကျေးဇူးတင်စကား၊ ရေအေးဖြင့်ညင်သာစွာလျှော်၍ အရိပ်တွင်လှန်းရန်နှင့် အကြံပြုချက်တောင်းခံစာ ရေးပါ။",
+    sampleSubmission:
+      "Thank you for supporting women artisans! Care Guide: Hand-wash gently in cold water with mild soap and dry in the shade to preserve the natural dye. Loved your tote? Message us anytime with feedback or photos!",
+    rubricTemplate: [
+      { criterion: "Warm thank-you message", criterionMy: "နွေးထွေးသော ကျေးဇူးတင်စကား", max: 25 },
+      { criterion: "Clear wash & shade-dry care", criterionMy: "လျှော်ဖွပ်ထိန်းသိမ်းနည်း တိကျမှု", max: 35 },
+      { criterion: "Repeat-buyer / feedback invite", criterionMy: "အကြံပြုချက် ဖိတ်ခေါ်မှု", max: 20 },
+      { criterion: "Concise card-ready tone", criterionMy: "ကတ်တွင်ထည့်ရန် ကျစ်လျစ်မှု", max: 20 },
     ],
   },
 ];
@@ -175,7 +545,7 @@ export const INITIAL_PASSPORT_ENTRIES: SkillPassportEntry[] = [
     ],
     strengths: ["Warm, polite opening", "Clear MMK pricing and Yangon delivery window"],
     improvementTip: "Mention payment options (KBZPay/COD) to save one extra reply.",
-    evidenceLabel: "Verified Practice Evidence",
+    evidenceLabel: "AI-assessed practice evidence (not an accredited certificate)",
     assessedAt: "2026-12-14",
     source: "demo_fallback",
   },
@@ -185,7 +555,7 @@ export const INITIAL_PASSPORT_ENTRIES: SkillPassportEntry[] = [
     taskTitle: "Structured Customer Order Note",
     taskTitleMy: "ဖောက်သည်အော်ဒါ စနစ်တကျ မှတ်တမ်းတင်ခြင်း",
     mode: "independent_assessment",
-    isPreSeededDemo: false,
+    isPreSeededDemo: true,
     submittedSample:
       "Name: Su Su | Phone: 09-77123456 | Item: Vanilla Cupcake Box x2 | Total: 24,000 MMK | Delivery: Sanchaung, Tomorrow 3:00 PM",
     score: 94,
@@ -198,7 +568,7 @@ export const INITIAL_PASSPORT_ENTRIES: SkillPassportEntry[] = [
     ],
     strengths: ["All 5 required fields neatly extracted", "Accurate 24,000 MMK total"],
     improvementTip: "Add payment status (Paid / COD) to make daily reconciliation faster.",
-    evidenceLabel: "Verified Practice Evidence",
+    evidenceLabel: "AI-assessed practice evidence (not an accredited certificate)",
     assessedAt: "2026-12-16",
     source: "demo_fallback",
   },
@@ -207,17 +577,17 @@ export const INITIAL_PASSPORT_ENTRIES: SkillPassportEntry[] = [
 export const INITIAL_JOBS: JobListing[] = [
   {
     id: "job-01",
-    title: "Online Shop & Facebook Page Assistant",
-    titleMy: "အွန်လိုင်းရှော့ပ်နှင့် Facebook Page အကူ",
-    employer: "Thiri Bakes",
+    title: "Part-Time Online Shop & Facebook Page Assistant",
+    titleMy: "အချိန်ပိုင်း အွန်လိုင်းရှော့ပ်နှင့် Facebook Page အကူ",
+    employer: "Shwe Padauk Handmade Bakery (Sample)",
     employerType: "women_owned_sme",
-    verificationLabel: "Women-Owned SME",
+    verificationLabel: "Sample Verified Women-Owned SME (Demo)",
     screeningStatus: "screening_passed",
-    screeningLabel: "Verified Zero-Fee",
-    schedule: "Remote • 2 hrs/day",
+    screeningLabel: "Screening Passed — No Flagged Issue Detected",
+    schedule: "Remote • 2 hrs/day (flexible blocks)",
     workType: "remote",
     deviceRequired: "smartphone",
-    statedPay: "150,000 MMK / month",
+    statedPay: "150,000 MMK / month (illustrative, ~2 hrs/day)",
     duties:
       "Reply to Facebook Messenger cake inquiries, write 3 weekly product captions, and log daily Yangon orders.",
     requiredSkillIds: [
@@ -226,76 +596,85 @@ export const INITIAL_JOBS: JobListing[] = [
       "skill-order-recording",
       "skill-sheet-basics",
     ],
-    isSampleListing: false,
+    isSampleListing: true,
   },
   {
     id: "job-02",
     title: "Weekend Product Caption & Reply Helper",
     titleMy: "စနေ-တနင်္ဂနွေ Caption နှင့် မက်ဆေ့ချ်အကူ",
-    employer: "Shwe Padauk Handmade Crafts",
+    employer: "Thiri Handmade Crafts (Sample)",
     employerType: "women_owned_sme",
-    verificationLabel: "Women-Owned SME",
+    verificationLabel: "Sample Verified Women-Owned SME (Demo)",
     screeningStatus: "screening_passed",
-    screeningLabel: "Verified Zero-Fee",
+    screeningLabel: "Screening Passed — No Flagged Issue Detected",
     schedule: "Remote • 1 hr/day (Fri–Sun)",
     workType: "part_time",
     deviceRequired: "smartphone",
-    statedPay: "12,000 MMK / shift",
+    statedPay: "12,000 MMK / shift (illustrative)",
     duties:
-      "Draft short Burmese/English captions for woven bags and answer weekend price/shipping questions.",
+      "Draft short Burmese/English captions for woven bags and answer weekend price and shipping questions.",
     requiredSkillIds: ["skill-customer-reply", "skill-product-caption"],
-    isSampleListing: false,
+    isSampleListing: true,
   },
   {
     id: "job-03",
     title: "Remote Order Sheet & Inbox Coordinator",
     titleMy: "အွန်လိုင်းအော်ဒါစာရင်းနှင့် Inbox စီမံခန့်ခွဲသူ",
-    employer: "Mya Studio & Pantry",
+    employer: "Mya Studio & Pantry (Sample)",
     employerType: "verified_sme",
-    verificationLabel: "Verified Local SME",
+    verificationLabel: "Sample Verified Local SME (Demo)",
     screeningStatus: "screening_passed",
-    screeningLabel: "Verified Zero-Fee",
+    screeningLabel: "Screening Passed — No Flagged Issue Detected",
     schedule: "Remote • 90 mins/day",
     workType: "remote",
     deviceRequired: "smartphone",
-    statedPay: "120,000 MMK / month",
+    statedPay: "120,000 MMK / month (illustrative)",
     duties:
       "Record incoming pre-orders from Messenger and send a clean end-of-day sales summary.",
     requiredSkillIds: ["skill-order-recording", "skill-sheet-basics"],
-    isSampleListing: false,
+    isSampleListing: true,
   },
 ];
 
-export const LATEST_CREATIONS = [
+export const LATEST_CREATIONS: CommunityCreation[] = [
   {
     id: "c1",
-    title: "Vanilla Cupcake Box",
-    titleMy: "ဗနီလာကပ်ကိတ်ဘူး",
+    title: "Vanilla Cupcake Box — First 10 Orders!",
+    titleMy: "ဗနီလာကပ်ကိတ်ဘူး — ပထမဆုံး အော်ဒါ ၁၀ ခု!",
     creator: "Thiri Bakes • Yangon",
     price: "12,000 MMK",
     tag: "Baking",
-    caption: "Freshly baked 6-piece vanilla swirl box with buttercream frosting.",
+    caption:
+      "Used the 3-step customer reply formula from YAUNG NI and booked 10 weekend boxes without missing a single delivery note.",
     emoji: "🧁",
+    createdAt: "2h ago",
+    reactions: { heart: 14, bloom: 8, spark: 5 },
   },
   {
     id: "c2",
-    title: "Weekend Cookie Launch Post",
-    titleMy: "ကွတ်ကီးမိတ်ဆက် Caption",
-    creator: "Ma Aye • Yangon",
-    price: "92/100",
+    title: "Weekend Cookie Launch Post (92/100)",
+    titleMy: "ကွတ်ကီးမိတ်ဆက် Caption (92/100)",
+    creator: "Ma Aye (Demo)",
+    price: "Skill Win",
     tag: "Online Shop",
-    caption: "Warm seasonal Facebook caption written in a 15-minute sprint.",
+    caption:
+      "Practiced during my baby's afternoon nap! Sharing my first rubric-checked caption here to cheer on other moms restarting their careers.",
     emoji: "🍪",
+    createdAt: "5h ago",
+    reactions: { heart: 19, bloom: 12, spark: 7 },
   },
   {
     id: "c3",
-    title: "Handwoven Cotton Tote",
-    titleMy: "လက်ရက်ချည်အိတ်",
+    title: "Handwoven Cotton Tote — Natural Dye",
+    titleMy: "သဘာဝဆေးဆိုး လက်ရက်ချည်အိတ်",
     creator: "Shwe Padauk • Mandalay",
     price: "18,500 MMK",
     tag: "Crafts",
-    caption: "Natural dyed everyday market bag stitched by local artisans.",
+    caption:
+      "Added a 4-line care card inside every parcel and got 3 repeat orders this week from happy customers.",
     emoji: "🧶",
+    createdAt: "1d ago",
+    reactions: { heart: 11, bloom: 9, spark: 6 },
   },
 ];
 
@@ -318,6 +697,22 @@ export function computeSkillMatch(
   };
 }
 
+const BURMESE_DIGITS = "၀၁၂၃၄၅၆၇၈၉";
+
+function normalizeSafetyText(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[၀-၉]/g, (d) => String(BURMESE_DIGITS.indexOf(d)))
+    // Remove negated or harmless phrases so they do not trigger rules
+    .replace(
+      /\b(no|zero|without|not)\s+(any\s+)?(deposit|registration fee|upfront fee|starter fee|fees?)\b/g,
+      " "
+    )
+    .replace(/\b(direct|bank|salary|payroll)\s+deposit\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Deterministic rule layer: ALWAYS runs before AI so explicit upfront-fee
  * or sensitive credential traps are rejected immediately and predictably.
@@ -327,20 +722,24 @@ export function runDeterministicSafetyRules(
   description: string,
   pay: string
 ): SafetyCheckResult | null {
-  const combined = `${title} ${description} ${pay}`.toLowerCase();
+  const combined = normalizeSafetyText(`${title} ${description} ${pay}`);
   const violations: string[] = [];
 
   const upfrontFeePatterns = [
-    /deposit/i,
-    /registration fee/i,
-    /upfront fee/i,
-    /pay.*to apply/i,
-    /transfer.*mmk.*start/i,
-    /starter fee/i,
+    /\bdeposit\b/,
+    /registration fee/,
+    /upfront fee/,
+    /starter fee/,
+    /processing fee/,
+    /pay[^.]{0,30}to (apply|start|join)/,
+    /(send|transfer|pay)\b[^.\n]{0,40}\d[\d,]*\s*(mmk|ks|kyat)[^.\n]{0,40}\b(first|before|to start|to apply|to join|for (training|kit|registration|uniform|materials))\b/,
+    // TODO(MY): Confirm Burmese fee terms with a native Burmese speaker
     /စပေါ်ငွေ/,
+    /စရန်ငွေ/,
     /ကြိုတင်ငွေ/,
     /လျှောက်လွှာကြေး/,
     /ဝင်ကြေး/,
+    /ဝင်ခ/,
   ];
 
   if (upfrontFeePatterns.some((re) => re.test(combined))) {
@@ -350,11 +749,12 @@ export function runDeterministicSafetyRules(
   }
 
   const credentialPatterns = [
-    /bank pin/i,
-    /kbzpay pin/i,
-    /wavepay pin/i,
-    /otp code/i,
-    /send your nrc photo/i,
+    /bank pin/,
+    /kbzpay pin/,
+    /wavepay pin/,
+    /otp code/,
+    /send your nrc photo/,
+    /nrc photo/,
     /ဘဏ်လျှို့ဝှက်နံပါတ်/,
   ];
 

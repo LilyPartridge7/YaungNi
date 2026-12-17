@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { INITIAL_JOBS } from "@/lib/catalog";
-import { getSupabaseClient } from "@/lib/supabase";
-import { JobListing, SkillId } from "@/lib/types";
+import { INITIAL_JOBS, SKILL_LABELS } from "@/lib/catalog";
+import { rateLimit } from "@/lib/rateLimit";
+import { screenListing } from "@/lib/screening";
+import { getSupabaseAdmin, getSupabaseClient } from "@/lib/supabase";
+import { DeviceType, JobListing, SkillId } from "@/lib/types";
+
+const VALID_SKILLS = new Set<string>(Object.keys(SKILL_LABELS));
 
 export async function GET() {
   try {
-    const supabase = getSupabaseClient();
+    const supabase = getSupabaseAdmin() ?? getSupabaseClient();
     if (!supabase) {
       return NextResponse.json({
         jobs: INITIAL_JOBS,
@@ -44,7 +48,10 @@ export async function GET() {
     }));
 
     return NextResponse.json({
-      jobs: [...mapped, ...INITIAL_JOBS.filter((j) => !mapped.some((m) => m.id === j.id))],
+      jobs: [
+        ...mapped,
+        ...INITIAL_JOBS.filter((j) => !mapped.some((m) => m.id === j.id)),
+      ],
       storage: "supabase",
     });
   } catch (err) {
@@ -57,12 +64,90 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const job: JobListing = await req.json();
-    const supabase = getSupabaseClient();
+  if (!rateLimit(req)) {
+    return NextResponse.json(
+      { error: "Too many requests, please slow down." },
+      { status: 429 }
+    );
+  }
 
+  try {
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    }
+
+    const title = String(body.title ?? "").trim().slice(0, 120);
+    const titleMy = String(body.titleMy ?? title).trim().slice(0, 120);
+    const employer =
+      String(body.employer ?? "Women-Owned SME (Sample)").trim().slice(0, 100) ||
+      "Women-Owned SME (Sample)";
+    const duties = String(body.duties ?? "").trim().slice(0, 1500);
+    const pay = String(body.statedPay ?? "").trim().slice(0, 80);
+    const schedule =
+      String(body.schedule ?? "Remote • Flexible").trim().slice(0, 100) ||
+      "Remote • Flexible";
+    const workType = body.workType === "part_time" ? "part_time" : "remote";
+    const deviceRequired: DeviceType =
+      body.deviceRequired === "laptop" ? "laptop" : "smartphone";
+    const employerType =
+      body.employerType === "verified_sme" ? "verified_sme" : "women_owned_sme";
+
+    const skills = (
+      Array.isArray(body.requiredSkillIds) ? body.requiredSkillIds : []
+    ).filter((s: unknown): s is SkillId => typeof s === "string" && VALID_SKILLS.has(s));
+
+    if (!title || !duties) {
+      return NextResponse.json(
+        { error: "Title and duties are required." },
+        { status: 400 }
+      );
+    }
+    if (skills.length === 0) {
+      return NextResponse.json(
+        { error: "Pick at least one required skill." },
+        { status: 400 }
+      );
+    }
+
+    // Server ALWAYS runs screening — never trust client-supplied screeningStatus
+    const screening = await screenListing(
+      title,
+      duties,
+      pay,
+      Boolean(body.demoMode)
+    );
+    if (screening.decision === "rejected") {
+      return NextResponse.json(
+        { error: "Listing violates the zero-fee policy.", screening },
+        { status: 422 }
+      );
+    }
+
+    const job: JobListing = {
+      id: `job-${crypto.randomUUID()}`,
+      title,
+      titleMy,
+      employer,
+      employerType,
+      verificationLabel:
+        String(
+          body.verificationLabel ?? "Sample Verified Women-Owned SME (Demo)"
+        ).slice(0, 80),
+      screeningStatus: screening.decision,
+      screeningLabel: screening.statusLabel,
+      schedule,
+      workType,
+      deviceRequired,
+      statedPay: pay || "120,000 MMK / month (illustrative)",
+      duties,
+      requiredSkillIds: skills,
+      isSampleListing: false,
+    };
+
+    const supabase = getSupabaseAdmin();
     if (supabase) {
-      await supabase.from("jobs").insert({
+      const { error } = await supabase.from("jobs").insert({
         id: job.id,
         title: job.title,
         title_my: job.titleMy,
@@ -79,6 +164,14 @@ export async function POST(req: NextRequest) {
         required_skill_ids: job.requiredSkillIds,
         is_sample_listing: job.isSampleListing,
       });
+
+      if (error) {
+        console.error("[POST /api/jobs supabase]", error);
+        return NextResponse.json(
+          { error: "Could not save job." },
+          { status: 500 }
+        );
+      }
     }
 
     return NextResponse.json({

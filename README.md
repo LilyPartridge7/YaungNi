@@ -22,10 +22,17 @@
 
 ## Setup Supabase Backend (Optional — Works in Local Seed Fallback Too)
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run the contents of [`supabase/schema.sql`](supabase/schema.sql) to create `jobs`, `skill_passport_entries`, and `applications`.
-3. Copy your **Project URL** and **Anon Key** from **Project Settings -> API** into `.env.local` (and into Vercel Environment Variables):
+2. Open **SQL Editor** and run the contents of [`supabase/schema.sql`](supabase/schema.sql) to create `creations`, `jobs`, `skill_passport_entries`, and `applications` with locked-down RLS policies.
+3. Copy your **Project URL**, **Anon Key**, and server-only **Service Role Key** from **Project Settings -> API** into `.env.local` (and into Vercel Environment Variables):
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` *(server-only — never prefix with `NEXT_PUBLIC_`)*
+
+## Honest Prototype Scope & Disclaimers
+- **Skill Passport:** Practice evidence assessed by AI against a published rubric (not an accredited certificate). Offline / fallback mode uses a rule-based estimate and labels it accordingly.
+- **Employer Screening:** Automated rules + AI screening reduces exposure to suspicious listings; it does not guarantee job safety.
+- **Demo Labels & Applications:** Women-owned / verified SME labels are demo labels, and job applications are simulated (no real employer is contacted).
+- **Optional Community Sign-In:** Core learning, Skill Passport practice, and job browsing require no account. Optional email sign-in via Supabase is only used if a user chooses to publish Community posts. Real NRC/ID data is never collected.
 
 ## Run Locally
 ```bash

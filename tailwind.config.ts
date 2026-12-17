@@ -28,7 +28,7 @@ const config: Config = {
         serif: ["var(--font-display)", "Georgia", "serif"],
         sans: [
           "var(--font-sans)",
-          '"Noto Sans Myanmar"',
+          "var(--font-myanmar)",
           "Pyidaungsu",
           "system-ui",
           "-apple-system",

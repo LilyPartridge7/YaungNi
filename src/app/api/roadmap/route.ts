@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CURATED_TASKS } from "@/lib/catalog";
 import { generateGeminiJson } from "@/lib/gemini";
+import { rateLimit } from "@/lib/rateLimit";
 
 interface RoadmapAiResponse {
   niniGreetingEn: string;
@@ -10,10 +11,27 @@ interface RoadmapAiResponse {
 }
 
 export async function POST(req: NextRequest) {
+  if (!rateLimit(req)) {
+    return NextResponse.json(
+      { error: "Too many requests, please slow down." },
+      { status: 429 }
+    );
+  }
+
   try {
-    const body = await req.json();
-    const dailyTotalMinutes = Number(body.dailyTotalMinutes) || 60;
-    const uninterruptedBlockMinutes = Number(body.uninterruptedBlockMinutes) || 15;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+    }
+
+    const rawDaily = Number(body.dailyTotalMinutes);
+    const rawBlock = Number(body.uninterruptedBlockMinutes);
+    const dailyTotalMinutes = Number.isFinite(rawDaily)
+      ? Math.min(480, Math.max(10, Math.round(rawDaily)))
+      : 60;
+    const uninterruptedBlockMinutes = Number.isFinite(rawBlock)
+      ? Math.min(60, Math.max(5, Math.round(rawBlock)))
+      : 15;
     const device = body.device === "laptop" ? "laptop" : "smartphone";
     const demoMode = Boolean(body.demoMode);
 

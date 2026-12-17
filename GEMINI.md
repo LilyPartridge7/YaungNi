@@ -11,4 +11,4 @@ Drop this file into the root of your hackathon repository. Antigravity automatic
    - Include 1-click sample presets for any form or AI input so nothing has to be typed live on stage.
    - Maintain a `?demo=1` / fallback mode for external APIs in case venue Wi-Fi drops.
 5. **Verify before moving on.** After meaningful code edits, run the typecheck/build or test the endpoint directly—never leave a broken build behind.
-6. **Respect `BRIEF.md` and `PLAN.md`.** If they exist in the repo root, treat them as the source of truth for scope, API contracts, and the "Do Not Build" list.
+6. **Respect `BRIEF.md`.** Treat `BRIEF.md` in the repo root as the source of truth for scope, API contracts, and the "Do Not Build" list.

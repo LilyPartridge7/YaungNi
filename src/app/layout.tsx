@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Fraunces,
+  Noto_Sans_Myanmar,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -12,6 +16,13 @@ const fraunces = Fraunces({
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const myanmar = Noto_Sans_Myanmar({
+  subsets: ["myanmar"],
+  variable: "--font-myanmar",
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
@@ -35,19 +46,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${jakarta.variable} ${myanmar.variable}`}
+    >
       <body className="font-sans antialiased bg-[#FFF8EE] text-[#5C4435]">
         {children}
       </body>
