@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
-  Lock,
-  Mic,
   Send,
+  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -66,7 +65,7 @@ export function PracticeLabModal({
       if (!customQ) setQuestion("");
     } catch (e) {
       setMentorError(
-        e instanceof Error ? e.message : "Could not reach NiNi Mentor."
+        e instanceof Error ? e.message : "Could not reach NiNi Coach."
       );
     } finally {
       setMentorLoading(false);
@@ -77,8 +76,8 @@ export function PracticeLabModal({
     if (submission.trim().length < 10) {
       setEvalError(
         lang === "my"
-          ? "ကျေးဇူးပြု၍ အနည်းဆုံး စာကြောင်းတိုတစ်ကြောင်း ရေးသားပါ။"
-          : "Please write at least a short sentence before submitting."
+          ? "အနည်းဆုံး စာကြောင်းတိုတစ်ကြောင်း ရေးပါ။"
+          : "Write at least a short sentence."
       );
       return;
     }
@@ -108,134 +107,118 @@ export function PracticeLabModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full max-w-[430px] max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFF8EE] shadow-2xl border border-orange-100">
-        {/* Top bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[#FFF8EE]/95 backdrop-blur border-b border-orange-100">
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-link">
-              {task.dayRange} • {task.durationMinutes} min
-            </span>
-            <h2 className="font-serif text-lg font-bold text-heading leading-snug">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter">
+        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#FFFDF9]/95 backdrop-blur border-b border-[#F2E4D4]">
+          <div className="min-w-0 pr-3">
+            <h2 className="font-serif text-lg sm:text-xl font-semibold text-heading leading-snug truncate">
               {lang === "my" ? task.titleMy : task.title}
             </h2>
+            <p className="text-xs text-[#7A5E4B] tabular">
+              {task.dayRange} · {task.durationMinutes} min
+            </p>
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-heading shadow-sm hover:bg-orange-50"
+            className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
-          {/* Mode switcher: Guided Practice vs Independent Assessment */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-orange-100/70">
+        <div className="p-6 space-y-5">
+          {/* Mode switcher */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#FFF1DF]">
             <button
               onClick={() => setLabMode("guided")}
               className={`py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
                 labMode === "guided"
                   ? "bg-white text-heading shadow-sm"
-                  : "text-body hover:text-heading"
+                  : "text-[#7A5E4B] hover:text-heading"
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 text-brand-link" />
-              {lang === "my" ? "၁။ NiNi နှင့် လေ့ကျင့်ရန်" : "1. Guided Practice"}
+              <span>{lang === "my" ? "NiNi နှင့်လေ့ကျင့်" : "Practice"}</span>
             </button>
             <button
               onClick={() => setLabMode("assessment")}
               className={`py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
                 labMode === "assessment"
                   ? "bg-action text-white shadow-sm"
-                  : "text-body hover:text-heading"
+                  : "text-[#7A5E4B] hover:text-heading"
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              {lang === "my" ? "၂။ ကိုယ်တိုင်စစ်ဆေးရန်" : "2. Independent Check"}
+              <span>{lang === "my" ? "ကိုယ်တိုင်စစ်ဆေး" : "Submit Work"}</span>
             </button>
           </div>
 
-          {/* Micro-lesson card */}
-          <div className="rounded-2xl bg-highlight p-4 border border-orange-200/70">
-            <p className="text-xs font-bold uppercase tracking-wide text-brand-link mb-1">
-              {lang === "my" ? "၁၅ မိနစ်စာ သင်ခန်းစာအနှစ်ချုပ်" : "15-Min Micro-Lesson"}
-            </p>
+          {/* Concise tip card */}
+          <div className="rounded-2xl bg-highlight p-4 border border-[#EBD1B5]">
             <p className="text-sm text-heading leading-relaxed">
               {lang === "my" ? task.microLessonMy : task.microLesson}
             </p>
           </div>
 
-          {/* GUIDED PRACTICE MODE */}
+          {/* GUIDED PRACTICE */}
           {labMode === "guided" && (
-            <div className="space-y-3">
-              <div className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-card border border-orange-100">
-                <NiNiAvatar pose="read" size="sm" alt="NiNi reading" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-heading">
-                      NiNi AI Mentor (Text)
-                    </p>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-orange-50 text-brand-link border border-orange-200">
-                      <Mic className="w-2.5 h-2.5" />
-                      {lang === "my" ? "အသံစနစ် (Phase 2)" : "Voice P1 Soon"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-body mt-1 leading-relaxed">
+            <div className="space-y-3.5">
+              <div className="flex items-start gap-3 rounded-2xl bg-white p-4 border border-[#EEDBC6]">
+                <NiNiAvatar pose="read" size="sm" alt="NiNi" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-heading">NiNi Coach</p>
+                  <p className="text-xs text-[#5C4435] mt-1 leading-relaxed">
                     {lang === "my" ? task.guidedPromptMy : task.guidedPrompt}
                   </p>
                 </div>
               </div>
 
-              {/* 1-click quick question presets */}
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() =>
                     askNiNi(
                       lang === "my"
-                        ? "ဆွဲဆောင်မှုရှိတဲ့ အစပျိုးစာကြောင်း ဘယ်လိုစရေးရမလဲ?"
-                        : "How do I write a warm opening hook?"
+                        ? "ဘယ်လိုစရေးရမလဲ?"
+                        : "How do I write a warm opening?"
                     )
                   }
-                  className="text-[11px] px-3 py-1.5 rounded-full bg-white border border-orange-200 text-brand-link font-medium hover:bg-orange-50"
+                  className="text-xs px-3 py-1.5 rounded-full bg-white border border-[#EEDBC6] text-brand-link font-medium hover:bg-[#FFF8EE] transition"
                 >
-                  {lang === "my"
-                    ? "✨ ဘယ်လိုစရေးရမလဲ?"
-                    : "✨ How do I start?"}
+                  {lang === "my" ? "ဘယ်လိုစရေးရမလဲ?" : "How do I start?"}
                 </button>
                 <button
                   onClick={() =>
                     askNiNi(
                       lang === "my"
-                        ? "ဘာအချက်တွေ မဖြစ်မနေထည့်ရမလဲ?"
-                        : "What must I include for a bakery customer?"
+                        ? "ဘာအချက်တွေထည့်ရမလဲ?"
+                        : "What key details should I include?"
                     )
                   }
-                  className="text-[11px] px-3 py-1.5 rounded-full bg-white border border-orange-200 text-brand-link font-medium hover:bg-orange-50"
+                  className="text-xs px-3 py-1.5 rounded-full bg-white border border-[#EEDBC6] text-brand-link font-medium hover:bg-[#FFF8EE] transition"
                 >
-                  {lang === "my"
-                    ? "📋 ဘာအချက်တွေထည့်ရမလဲ?"
-                    : "📋 What must I include?"}
+                  {lang === "my" ? "ဘာအချက်တွေထည့်ရမလဲ?" : "Key details?"}
                 </button>
               </div>
 
-              {/* Ask NiNi input */}
               <div className="flex gap-2">
                 <input
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && askNiNi()}
                   placeholder={
-                    lang === "my"
-                      ? "NiNi ကို မေးခွန်းမေးပါ..."
-                      : "Ask NiNi for a coaching hint..."
+                    lang === "my" ? "NiNi ကိုမေးပါ..." : "Ask NiNi..."
                   }
-                  className="flex-1 rounded-2xl bg-white border border-orange-200 px-3.5 py-2.5 text-sm text-heading placeholder:text-body/60 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="flex-1 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#AF400E]"
                 />
                 <button
                   onClick={() => askNiNi()}
                   disabled={mentorLoading}
-                  className="px-4 rounded-2xl bg-action text-white font-semibold text-sm flex items-center justify-center disabled:opacity-60"
+                  aria-label="Send"
+                  className="px-4 rounded-2xl bg-action text-white font-semibold text-sm flex items-center justify-center btn-tactile disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -243,27 +226,20 @@ export function PracticeLabModal({
 
               {mentorLoading && (
                 <p className="text-xs text-brand-link animate-pulse">
-                  {lang === "my"
-                    ? "NiNi စဉ်းစားနေပါတယ်..."
-                    : "NiNi is preparing a coaching hint..."}
+                  {lang === "my" ? "NiNi စဉ်းစားနေသည်..." : "NiNi is thinking..."}
                 </p>
               )}
               {mentorError && (
-                <p className="text-xs text-red-700 bg-red-50 p-2.5 rounded-xl">
+                <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
                   {mentorError}
                 </p>
               )}
 
               {mentorReply && (
-                <div className="rounded-2xl bg-white p-4 border border-orange-200 shadow-card space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-heading flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-link" />
-                      NiNi&apos;s Hint
-                    </span>
-                    <span className="text-[10px] text-body/70">
-                      {mentorReply.source === "gemini" ? "Gemini AI" : "Demo Mode"}
-                    </span>
+                <div className="rounded-2xl bg-white p-4 border border-[#EEDBC6] space-y-2.5 animate-view-enter">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-heading">
+                    <Sparkles className="w-3.5 h-3.5 text-brand-link" />
+                    <span>NiNi</span>
                   </div>
                   <p className="text-sm text-heading leading-relaxed">
                     {lang === "my" ? mentorReply.hintMy : mentorReply.hintEn}
@@ -272,10 +248,10 @@ export function PracticeLabModal({
                     {mentorReply.checklist.map((item, i) => (
                       <li
                         key={i}
-                        className="text-xs text-body flex items-center gap-1.5"
+                        className="text-xs text-[#5C4435] flex items-center gap-2"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
-                        {item}
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E65A0B] shrink-0" />
+                        <span>{item}</span>
                       </li>
                     ))}
                   </ul>
@@ -284,46 +260,34 @@ export function PracticeLabModal({
 
               <button
                 onClick={() => setLabMode("assessment")}
-                className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm"
+                className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile"
               >
-                {lang === "my"
-                  ? "ကိုယ်တိုင်စစ်ဆေးမှု (Independent Check) သို့သွားရန် →"
-                  : "Ready for Independent Check →"}
+                {lang === "my" ? "အဖြေရေးသားရန် →" : "Continue to Submit →"}
               </button>
             </div>
           )}
 
-          {/* INDEPENDENT ASSESSMENT MODE */}
+          {/* INDEPENDENT ASSESSMENT */}
           {labMode === "assessment" && !result && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900">
-                <Lock className="w-3.5 h-3.5 shrink-0 text-amber-700" />
-                <span>
-                  {lang === "my"
-                    ? "ကိုယ်တိုင်စစ်ဆေးချိန်တွင် NiNi မှ အဖြေရေးပေးမည်မဟုတ်ပါ။ သင့်လက်တွေ့အဖြေကို Bloom Book တွင် ထည့်သွင်းပေးပါမည်။"
-                    : "Independent Assessment: NiNi Mentor is paused so your Bloom Book Skill Passport shows your own work sample."}
-                </span>
-              </div>
-
-              <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-card space-y-2">
-                <p className="text-xs font-bold text-heading">
-                  {lang === "my" ? "လက်တွေ့မေးခွန်း" : "Assessment Task"}
-                </p>
-                <p className="text-sm text-body leading-relaxed">
-                  {lang === "my" ? task.assessmentPromptMy : task.assessmentPrompt}
-                </p>
-
-                <div className="pt-1 flex justify-end">
+            <div className="space-y-3.5">
+              <div className="rounded-2xl bg-white p-4 border border-[#EEDBC6] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-heading">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                    {lang === "my" ? "လက်တွေ့မေးခွန်း" : "Your Task"}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setSubmission(task.sampleSubmission)}
-                    className="text-[11px] font-semibold text-brand-link underline underline-offset-2 hover:text-heading"
+                    className="text-xs font-semibold text-brand-link hover:underline underline-offset-2"
                   >
-                    {lang === "my"
-                      ? "✨ စမ်းသပ်အဖြေ ထည့်သွင်းရန် (Stage Preset)"
-                      : "✨ Fill Sample Submission (Stage Preset)"}
+                    {lang === "my" ? "နမူနာပုံစံသုံးရန်" : "Use template"}
                   </button>
                 </div>
+
+                <p className="text-sm text-[#5C4435] leading-relaxed">
+                  {lang === "my" ? task.assessmentPromptMy : task.assessmentPrompt}
+                </p>
 
                 <textarea
                   rows={4}
@@ -331,15 +295,15 @@ export function PracticeLabModal({
                   onChange={(e) => setSubmission(e.target.value)}
                   placeholder={
                     lang === "my"
-                      ? "သင့်လက်တွေ့အဖြေကို ဤနေရာတွင် ရေးသားပါ..."
-                      : "Write your own practical response here..."
+                      ? "သင့်အဖြေကို ရေးသားပါ..."
+                      : "Write your response..."
                   }
-                  className="w-full rounded-2xl bg-[#FFF8EE] border border-orange-200 p-3 text-sm text-heading placeholder:text-body/55 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="w-full rounded-2xl bg-[#FFF8EE] border border-[#E3CCB4] p-3.5 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#AF400E] resize-none"
                 />
               </div>
 
               {evalError && (
-                <p className="text-xs text-red-700 bg-red-50 p-2.5 rounded-xl">
+                <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
                   {evalError}
                 </p>
               )}
@@ -347,90 +311,81 @@ export function PracticeLabModal({
               <button
                 onClick={submitAssessment}
                 disabled={evalLoading}
-                className="w-full py-3.5 rounded-full bg-action text-white font-semibold text-sm shadow-warm disabled:opacity-60"
+                className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile disabled:opacity-60"
               >
                 {evalLoading
                   ? lang === "my"
-                    ? "စံနှုန်းဖြင့် စစ်ဆေးနေပါသည်..."
-                    : "Evaluating against rubric..."
+                    ? "စစ်ဆေးနေသည်..."
+                    : "Evaluating..."
                   : lang === "my"
-                  ? "အဖြေတင်သွင်းပြီး Bloom Book တွင်သိမ်းရန်"
-                  : "Submit & Generate Skill Passport Card"}
+                  ? "တင်သွင်းပြီး Bloom Book တွင်သိမ်းရန်"
+                  : "Submit to Bloom Book"}
               </button>
             </div>
           )}
 
-          {/* RESULT: EVIDENCE-BASED SKILL PASSPORT CARD */}
+          {/* RESULT */}
           {result && (
-            <div className="space-y-4">
-              <div className="rounded-3xl bg-white p-5 border-2 border-orange-200 shadow-warm space-y-3">
-                <div className="flex items-center gap-3">
+            <div className="space-y-4 animate-view-enter">
+              <div className="rounded-3xl bg-white p-5 border border-[#E2A878] shadow-warm space-y-4">
+                <div className="flex items-center gap-3.5">
                   <NiNiAvatar
                     pose={result.passed ? "celebrate" : "heart"}
                     size="md"
-                    alt="NiNi celebrating"
+                    alt="NiNi"
                   />
                   <div>
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-link">
+                    <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                       {result.passed
                         ? lang === "my"
-                          ? "Bloom Book အသစ် ရရှိပြီ!"
-                          : "Added to Bloom Book!"
+                          ? "Bloom Book တွင်သိမ်းပြီး"
+                          : "Saved to Bloom Book"
                         : "Keep Practicing"}
                     </span>
-                    <h3 className="font-serif text-xl font-bold text-heading mt-0.5">
+                    <h3 className="font-serif text-2xl font-semibold text-heading mt-1 tabular">
                       {result.score} / 100
                     </h3>
-                    <p className="text-[11px] text-body">
-                      {result.evidenceLabel}
-                    </p>
                   </div>
                 </div>
 
-                {/* Actual submitted sample */}
-                <div className="rounded-2xl bg-[#FFF8EE] p-3 border border-orange-100">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand-link mb-1">
-                    {lang === "my"
-                      ? "သင့်လက်တွေ့အဖြေ (အလုပ်ရှင်ကြည့်ရှုနိုင်သည်)"
-                      : "Inspectable Work Sample"}
-                  </p>
-                  <p className="text-xs text-heading italic leading-relaxed">
-                    &ldquo;{result.submittedSample}&rdquo;
-                  </p>
+                <blockquote className="text-xs text-heading italic leading-relaxed pl-3 border-l border-[#E2A878]">
+                  &ldquo;{result.submittedSample}&rdquo;
+                </blockquote>
+
+                <div className="space-y-2.5 pt-1">
+                  {result.rubric.map((r, i) => {
+                    const pct = Math.round((r.score / Math.max(1, r.max)) * 100);
+                    return (
+                      <div key={i} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-[#5C4435]">
+                            {lang === "my" ? r.criterionMy : r.criterion}
+                          </span>
+                          <span className="font-semibold text-heading tabular">
+                            {r.score}/{r.max}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#F5E7D7] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-action transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* Rubric breakdown */}
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold text-heading">
-                    {lang === "my" ? "အမှတ်ပေးစံနှုန်း (Rubric)" : "Transparent Rubric Breakdown"}
-                  </p>
-                  {result.rubric.map((r, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between text-xs py-1 border-b border-orange-50 last:border-0"
-                    >
-                      <span className="text-body">
-                        {lang === "my" ? r.criterionMy : r.criterion}
-                      </span>
-                      <span className="font-bold text-heading">
-                        {r.score}/{r.max}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900">
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
                   <strong>Tip:</strong> {result.improvementTip}
                 </div>
               </div>
 
               <button
                 onClick={onClose}
-                className="w-full py-3.5 rounded-full bg-action text-white font-semibold text-sm shadow-warm"
+                className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile"
               >
-                {lang === "my"
-                  ? "အလုပ်အကိုင်ကိုက်ညီမှု ပြန်ကြည့်ရန် →"
-                  : "See Updated Job Match →"}
+                {lang === "my" ? "ဆက်လုပ်ရန်" : "Done"}
               </button>
             </div>
           )}

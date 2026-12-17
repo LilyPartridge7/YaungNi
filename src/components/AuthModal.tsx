@@ -15,7 +15,6 @@ interface AuthModalProps {
 
 export function AuthModal({
   lang,
-  reason,
   onClose,
   onSuccess,
 }: AuthModalProps) {
@@ -35,17 +34,16 @@ export function AuthModal({
     if (!email.trim() || password.length < 6) {
       setError(
         lang === "my"
-          ? "အီးမေးလ်နှင့် အနည်းဆုံး ၆ လုံးပါ စကားဝှက်ထည့်ပါ။"
-          : "Enter a valid email and a password (6+ characters)."
+          ? "အီးမေးလ်နှင့် စကားဝှက် (၆ လုံး+) ထည့်ပါ။"
+          : "Enter email and password (6+ chars)."
       );
       return;
     }
 
     const supabase = getSupabaseClient();
     if (!supabase) {
-      // Graceful fallback if Supabase env vars are missing
       onSuccess({
-        id: `demo-${Date.now()}`,
+        id: `user-${Date.now()}`,
         email: email.trim(),
         displayName: displayName.trim() || email.split("@")[0],
       });
@@ -75,8 +73,8 @@ export function AuthModal({
         } else {
           setInfo(
             lang === "my"
-              ? "အကောင့်ဖွင့်ပြီးပါပြီ! အီးမေးလ်အတည်ပြုပြီး Sign In ဝင်ပါ။"
-              : "Account created! Check your email to confirm, then sign in."
+              ? "အီးမေးလ်အတည်ပြုပြီး Sign In ဝင်ပါ။"
+              : "Check your email to confirm, then sign in."
           );
           setMode("signin");
         }
@@ -100,103 +98,91 @@ export function AuthModal({
         }
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Authentication failed. Retry."
-      );
+      setError(err instanceof Error ? err.message : "Could not sign in.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFF8EE] shadow-2xl border border-orange-100 p-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <NiNiAvatar pose="welcome" size="sm" alt="NiNi" />
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brand-link">
-                {lang === "my" ? "ရွေးချယ်အသုံးပြုနိုင်သော အကောင့်" : "Optional Creator Account"}
-              </span>
-              <h2 className="font-serif text-lg font-bold text-heading">
-                {mode === "signup"
-                  ? lang === "my"
-                    ? "အကောင့်အသစ် ဖွင့်ရန်"
-                    : "Create Account"
-                  : lang === "my"
-                  ? "အကောင့်ဝင်ရန်"
-                  : "Sign In"}
-              </h2>
-            </div>
+            <h2 className="font-serif text-xl font-semibold text-heading">
+              {mode === "signup"
+                ? lang === "my"
+                  ? "အကောင့်ဖွင့်ရန်"
+                  : "Join Yaung Ni"
+                : lang === "my"
+                ? "အကောင့်ဝင်ရန်"
+                : "Welcome back"}
+            </h2>
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-heading shadow-sm"
+            className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-body bg-highlight rounded-xl px-3 py-2">
-          {reason ||
-            (lang === "my"
-              ? "သင်ယူခြင်းနှင့် အလုပ်ရှာခြင်းအတွက် အကောင့်မလိုပါ — လက်ရာများတင်ရန်အတွက်သာ လိုအပ်ပါသည်။"
-              : "Learning & browsing are always free without login. Sign in only to post your creations.")}
-        </p>
-
-        {/* Mode toggle */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-orange-100/70">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#FFF1DF]">
           <button
             type="button"
             onClick={() => setMode("signup")}
-            className={`py-2 rounded-xl text-xs font-bold transition ${
+            className={`py-2 rounded-xl text-xs font-semibold transition ${
               mode === "signup"
                 ? "bg-white text-heading shadow-sm"
-                : "text-body"
+                : "text-[#7A5E4B]"
             }`}
           >
-            {lang === "my" ? "အကောင့်ဖွင့်ရန်" : "Sign Up"}
+            {lang === "my" ? "အကောင့်ဖွင့်" : "Sign Up"}
           </button>
           <button
             type="button"
             onClick={() => setMode("signin")}
-            className={`py-2 rounded-xl text-xs font-bold transition ${
+            className={`py-2 rounded-xl text-xs font-semibold transition ${
               mode === "signin"
                 ? "bg-white text-heading shadow-sm"
-                : "text-body"
+                : "text-[#7A5E4B]"
             }`}
           >
-            {lang === "my" ? "အကောင့်ဝင်ရန်" : "Sign In"}
+            {lang === "my" ? "ဝင်ရန်" : "Sign In"}
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === "signup" && (
-            <div className="flex items-center gap-2 rounded-2xl bg-white border border-orange-200 px-3.5 py-2.5">
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">
               <User className="w-4 h-4 text-brand-link shrink-0" />
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder={lang === "my" ? "သင့်အမည် (ဥပမာ - မအေး)" : "Display name (e.g., Ma Aye)"}
-                className="w-full text-sm text-heading bg-transparent focus:outline-none"
+                placeholder={lang === "my" ? "အမည်" : "Your name"}
+                className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
               />
             </div>
           )}
 
-          <div className="flex items-center gap-2 rounded-2xl bg-white border border-orange-200 px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">
             <Mail className="w-4 h-4 text-brand-link shrink-0" />
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email address"
-              className="w-full text-sm text-heading bg-transparent focus:outline-none"
+              placeholder={lang === "my" ? "အီးမေးလ်" : "Email"}
+              className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
             />
           </div>
 
-          <div className="flex items-center gap-2 rounded-2xl bg-white border border-orange-200 px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 focus-within:border-[#AF400E] transition">
             <Lock className="w-4 h-4 text-brand-link shrink-0" />
             <input
               type="password"
@@ -204,18 +190,18 @@ export function AuthModal({
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password (6+ characters)"
-              className="w-full text-sm text-heading bg-transparent focus:outline-none"
+              placeholder={lang === "my" ? "စကားဝှက် (၆+)" : "Password (6+ chars)"}
+              className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
             />
           </div>
 
           {error && (
-            <p className="text-xs text-red-700 bg-red-50 p-2.5 rounded-xl">
+            <p className="text-xs text-red-700 bg-red-50 px-3 py-2 rounded-xl">
               {error}
             </p>
           )}
           {info && (
-            <p className="text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-xl">
+            <p className="text-xs text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl">
               {info}
             </p>
           )}
@@ -223,16 +209,16 @@ export function AuthModal({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-full bg-action text-white text-sm font-bold shadow-warm disabled:opacity-60"
+            className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile disabled:opacity-60"
           >
             {loading
-              ? "Please wait..."
+              ? "..."
               : mode === "signup"
               ? lang === "my"
-                ? "အကောင့်ဖွင့်ပြီး ဆက်လုပ်ရန်"
-                : "Create Account & Continue"
+                ? "စတင်ရန်"
+                : "Create Account"
               : lang === "my"
-              ? "အကောင့်ဝင်ရန်"
+              ? "ဝင်ရန်"
               : "Sign In"}
           </button>
         </form>

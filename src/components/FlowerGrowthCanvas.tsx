@@ -16,6 +16,8 @@ export interface FlowerGrowthCanvasProps {
   interactive?: boolean;
   /** Increment to replay the growth animation from seed up to current step */
   replayTrigger?: number;
+  /** Show subtle drag hint badge on hover */
+  showHint?: boolean;
   /** Accessible label */
   ariaLabel?: string;
 }
@@ -55,6 +57,7 @@ export function FlowerGrowthCanvas({
   className = "w-full h-64",
   interactive = true,
   replayTrigger = 0,
+  showHint = false,
   ariaLabel = "3D plant growth animation",
 }: FlowerGrowthCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -65,6 +68,7 @@ export function FlowerGrowthCanvas({
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   const fallbackImage = useMemo(() => {
     const safeTotal = Math.max(1, totalSteps);
@@ -169,12 +173,78 @@ export function FlowerGrowthCanvas({
     const pivot = new THREE.Group();
     scene.add(pivot);
 
+    // Subtle grounded contact shadow beneath the plant
+    const shadowCanvas = document.createElement("canvas");
+    shadowCanvas.width = 128;
+    shadowCanvas.height = 128;
+    const sCtx = shadowCanvas.getContext("2d");
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, "rgba(122, 74, 34, 0.28)");
+      grad.addColorStop(0.55, "rgba(122, 74, 34, 0.1)");
+      grad.addColorStop(1, "rgba(122, 74, 34, 0)");
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 128, 128);
+    }
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 1.8),
+      new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0.005;
+    pivot.add(shadowPlane);
+
+    // Warm floating sunrise pollen motes in 3D space
+    const moteCount = 26;
+    const motePositions = new Float32Array(moteCount * 3);
+    const moteSeeds = new Float32Array(moteCount);
+    for (let i = 0; i < moteCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 0.45 + Math.random() * 1.15;
+      motePositions[i * 3] = Math.cos(angle) * radius;
+      motePositions[i * 3 + 1] = 0.15 + Math.random() * 2.1;
+      motePositions[i * 3 + 2] = Math.sin(angle) * radius;
+      moteSeeds[i] = Math.random() * Math.PI * 2;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+
+    const moteCanvas = document.createElement("canvas");
+    moteCanvas.width = 32;
+    moteCanvas.height = 32;
+    const mCtx = moteCanvas.getContext("2d");
+    if (mCtx) {
+      const mGrad = mCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+      mGrad.addColorStop(0, "rgba(255, 245, 200, 1)");
+      mGrad.addColorStop(0.45, "rgba(255, 178, 46, 0.72)");
+      mGrad.addColorStop(1, "rgba(255, 178, 46, 0)");
+      mCtx.fillStyle = mGrad;
+      mCtx.fillRect(0, 0, 32, 32);
+    }
+    const moteTex = new THREE.CanvasTexture(moteCanvas);
+    const moteMat = new THREE.PointsMaterial({
+      size: 0.09,
+      map: moteTex,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
+
     let mixer: THREE.AnimationMixer | null = null;
     let action: THREE.AnimationAction | null = null;
     let isPointerDragging = false;
 
     const onPointerDown = () => {
       isPointerDragging = true;
+      setHasInteracted(true);
     };
     const onPointerUp = () => {
       isPointerDragging = false;
@@ -222,8 +292,13 @@ export function FlowerGrowthCanvas({
 
           const maxDim = Math.max(size.x, size.y, size.z, 0.5);
           const fovRad = (camera.fov * Math.PI) / 180;
-          const fitDistance = (maxDim / 2) / Math.tan(fovRad / 2) * 1.28;
+          const fitDistance = (maxDim / 2) / Math.tan(fovRad / 2) * 1.24;
           const targetY = size.y * 0.48;
+
+          // Scale ground shadow and motes to match model dimensions
+          const shadowScale = Math.max(0.7, Math.max(size.x, size.z) * 1.15);
+          shadowPlane.scale.set(shadowScale, shadowScale, 1);
+          motes.scale.setScalar(Math.max(0.75, maxDim * 0.65));
 
           camera.position.set(0, targetY + size.y * 0.08, fitDistance);
           camera.lookAt(0, targetY, 0);
@@ -288,8 +363,20 @@ export function FlowerGrowthCanvas({
 
       // Gentle alive sway when user is not dragging
       if (!isPointerDragging) {
-        pivot.rotation.y = Math.sin(elapsed * 0.75) * 0.14;
+        pivot.rotation.y = Math.sin(elapsed * 0.7) * 0.18;
       }
+
+      // Animate floating sunrise pollen motes
+      const posAttr = moteGeo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < moteCount; i++) {
+        let y = posAttr.getY(i) + delta * 0.14;
+        if (y > 2.35) y = 0.15;
+        const seed = moteSeeds[i];
+        posAttr.setY(i, y);
+        posAttr.setX(i, posAttr.getX(i) + Math.sin(elapsed * 0.9 + seed) * delta * 0.04);
+      }
+      posAttr.needsUpdate = true;
+      motes.rotation.y = elapsed * 0.08;
 
       if (controls) {
         controls.update();
@@ -309,6 +396,10 @@ export function FlowerGrowthCanvas({
         window.removeEventListener("pointerup", onPointerUp);
       }
       if (controls) controls.dispose();
+      shadowTex.dispose();
+      moteTex.dispose();
+      moteGeo.dispose();
+      moteMat.dispose();
 
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
@@ -348,6 +439,12 @@ export function FlowerGrowthCanvas({
           alt={ariaLabel}
           className="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-300"
         />
+      )}
+
+      {showHint && interactive && ready && !failed && !hasInteracted && (
+        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-white/80 backdrop-blur-sm border border-[#EEDBC6] text-[10px] font-semibold text-heading/80 shadow-sm whitespace-nowrap">
+          Drag to rotate 360°
+        </span>
       )}
     </div>
   );

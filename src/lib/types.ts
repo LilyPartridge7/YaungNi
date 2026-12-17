@@ -109,7 +109,7 @@ export interface SubmittedApplication {
   sharedSkillIds: SkillId[];
   coveragePercent: number;
   submittedAt: string;
-  isSimulated: true;
+  isSimulated: boolean;
 }
 
 export interface CommunityCreation {

@@ -4,17 +4,21 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  Bell,
+  Bookmark,
   BookMarked,
   Briefcase,
   CakeSlice,
   Camera,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Compass,
   Droplets,
   Flag,
+  Heart,
   Home,
-  Laptop,
   LogIn,
   LogOut,
   Palette,
@@ -24,12 +28,13 @@ import {
   RotateCcw,
   Scissors,
   Search,
+  Share2,
   ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Sparkles,
   Sprout,
   User,
+  X,
 } from "lucide-react";
 import {
   CURATED_TASKS,
@@ -43,7 +48,6 @@ import {
 import { getSupabaseClient } from "@/lib/supabase";
 import {
   CommunityCreation,
-  DeviceType,
   JobListing,
   Language,
   MicroTask,
@@ -52,7 +56,7 @@ import {
   SubmittedApplication,
   UserProfile,
 } from "@/lib/types";
-import { NiNiAvatar } from "./NiNiAvatar";
+import { NiNiAvatar, NiNiPose } from "./NiNiAvatar";
 import { PracticeLabModal } from "./PracticeLabModal";
 import { EmployerPostModal } from "./EmployerPostModal";
 import { AuthModal } from "./AuthModal";
@@ -67,11 +71,57 @@ const CATEGORIES: Array<{
   labelMy: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: "shop", labelEn: "Online Shop", labelMy: "အွန်လိုင်းဆိုင်", icon: ShoppingBag },
-  { id: "baking", labelEn: "Baking", labelMy: "မုန့်ဖုတ်", icon: CakeSlice },
-  { id: "crafts", labelEn: "Crafts", labelMy: "လက်မှု", icon: Scissors },
-  { id: "photo", labelEn: "Photo", labelMy: "ဓာတ်ပုံ", icon: Camera },
-  { id: "art", labelEn: "Art", labelMy: "အနုပညာ", icon: Palette },
+  { id: "all", labelEn: "All", labelMy: "အားလုံး", icon: Sparkles },
+  { id: "Online Shop", labelEn: "Shop", labelMy: "အွန်လိုင်းဆိုင်", icon: ShoppingBag },
+  { id: "Baking", labelEn: "Baking", labelMy: "မုန့်ဖုတ်", icon: CakeSlice },
+  { id: "Crafts", labelEn: "Crafts", labelMy: "လက်မှု", icon: Scissors },
+  { id: "Photo", labelEn: "Photo", labelMy: "ဓာတ်ပုံ", icon: Camera },
+  { id: "Art", labelEn: "Art", labelMy: "အနုပညာ", icon: Palette },
+];
+
+const GROWTH_STAGES = [
+  { step: 0, en: "Seed", my: "မျိုးစေ့" },
+  { step: 1, en: "Sprout", my: "အညှောင့်" },
+  { step: 2, en: "Leaves", my: "အရွက်" },
+  { step: 3, en: "Bud", my: "အဖူး" },
+  { step: 4, en: "Full Bloom", my: "ပွင့်လန်း" },
+];
+
+const WELCOME_EMOTIONS: Array<{
+  pose: NiNiPose;
+  labelEn: string;
+  labelMy: string;
+  lineEn: string;
+  lineMy: string;
+}> = [
+  {
+    pose: "wave",
+    labelEn: "Say Hi",
+    labelMy: "နှုတ်ဆက်",
+    lineEn: "Mingalabar! Ready to begin?",
+    lineMy: "မင်္ဂလာပါ! စတင်ဖို့ အဆင်သင့်ပဲလား?",
+  },
+  {
+    pose: "heart",
+    labelEn: "Smile",
+    labelMy: "ပြုံးပြ",
+    lineEn: "So glad you're here!",
+    lineMy: "တွေ့ရတာ အရမ်းဝမ်းသာပါတယ်!",
+  },
+  {
+    pose: "sprout",
+    labelEn: "Grow",
+    labelMy: "ကြီးထွား",
+    lineEn: "Every small step blooms.",
+    lineMy: "ခြေလှမ်းတိုင်းက ပွင့်လန်းစေမှာပါ။",
+  },
+  {
+    pose: "celebrate",
+    labelEn: "Cheer",
+    labelMy: "အားပေး",
+    lineEn: "You've got this!",
+    lineMy: "သင်လုပ်နိုင်ပါတယ်!",
+  },
 ];
 
 function getCreationIcon(tag: string) {
@@ -86,19 +136,33 @@ function getCreationIcon(tag: string) {
 export function YaungNiApp() {
   const searchParams = useSearchParams();
   const [lang, setLang] = useState<Language>("en");
-  const [demoMode, setDemoMode] = useState<boolean>(true);
+  const [demoMode, setDemoMode] = useState<boolean>(false);
   const [hasOnboarded, setHasOnboarded] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabId>("home");
 
   const [profile, setProfile] = useState<UserProfile>(DEMO_MA_AYE_PROFILE);
+  const [customName, setCustomName] = useState("");
+  const [welcomePose, setWelcomePose] = useState<NiNiPose>("welcome");
+  const [welcomeLine, setWelcomeLine] = useState<{ en: string; my: string }>({
+    en: "Tap me to say hi!",
+    my: "နှုတ်ဆက်ဖို့ ကျွန်မကို နှိပ်ပါ!",
+  });
+  const [gardenPreviewStep, setGardenPreviewStep] = useState<number | null>(null);
+  const [waterRippleKey, setWaterRippleKey] = useState<number>(0);
+
   const [passport, setPassport] = useState<SkillPassportEntry[]>(
     INITIAL_PASSPORT_ENTRIES
   );
   const [jobs, setJobs] = useState<JobListing[]>(INITIAL_JOBS);
   const [creations, setCreations] = useState<CommunityCreation[]>(LATEST_CREATIONS);
-  const [storageMode, setStorageMode] = useState<"supabase" | "local_seed">(
-    "local_seed"
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [likedIds, setLikedIds] = useState<string[]>(["c1"]);
+  const [savedJobIds, setSavedJobIds] = useState<string[]>([]);
+  const [notifiedTracks, setNotifiedTracks] = useState<string[]>([]);
+  const [selectedCreation, setSelectedCreation] = useState<CommunityCreation | null>(
+    null
   );
+
   const [authUser, setAuthUser] = useState<{
     id: string;
     email: string;
@@ -111,13 +175,13 @@ export function YaungNiApp() {
   const [reportedJobIds, setReportedJobIds] = useState<string[]>([]);
 
   const [niniNote, setNiniNote] = useState<{ en: string; my: string }>({
-    en: "Four calm 15-minute blocks a day fit around family time.",
+    en: "Four calm 15-minute blocks a day fit around your schedule.",
     my: "တစ်နေ့ ၁၅ မိနစ် × ၄ ကြိမ်ဖြင့် မိမိအားလပ်ချိန်အတိုင်း လေ့လာပါ။",
   });
 
-  const [jobFilter, setJobFilter] = useState<"all" | "remote" | "part_time">(
-    "all"
-  );
+  const [jobFilter, setJobFilter] = useState<
+    "all" | "remote" | "part_time" | "saved"
+  >("all");
   const [jobSearch, setJobSearch] = useState("");
   const [activeTask, setActiveTask] = useState<MicroTask | null>(null);
   const [showEmployerModal, setShowEmployerModal] = useState(false);
@@ -127,18 +191,32 @@ export function YaungNiApp() {
   const [toast, setToast] = useState<string | null>(null);
   const [growthReplayKey, setGrowthReplayKey] = useState(0);
 
+  // Silent URL query override if explicitly passed; never shown as a UI badge
   useEffect(() => {
     const qDemo = searchParams.get("demo");
     if (qDemo === "1" || qDemo === "true") setDemoMode(true);
     else if (qDemo === "0" || qDemo === "false") setDemoMode(false);
   }, [searchParams]);
 
+  // Automatically adapt internal device hint to the actual viewport — never ask the user
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const syncDevice = () => {
+      setProfile((prev) => ({
+        ...prev,
+        device: mq.matches ? "laptop" : "smartphone",
+      }));
+    };
+    syncDevice();
+    mq.addEventListener("change", syncDevice);
+    return () => mq.removeEventListener("change", syncDevice);
+  }, []);
+
   useEffect(() => {
     fetch("/api/jobs")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.jobs) && data.jobs.length > 0) setJobs(data.jobs);
-        if (data.storage === "supabase") setStorageMode("supabase");
       })
       .catch(() => {});
 
@@ -148,7 +226,6 @@ export function YaungNiApp() {
         if (Array.isArray(data.creations) && data.creations.length > 0) {
           setCreations(data.creations);
         }
-        if (data.storage === "supabase") setStorageMode("supabase");
       })
       .catch(() => {});
 
@@ -192,33 +269,25 @@ export function YaungNiApp() {
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+    setTimeout(() => setToast(null), 3000);
   };
 
   const completedSkills = profile.completedSkillIds;
   const progressPercent = Math.round(
     (completedSkills.length / CURATED_TASKS.length) * 100
   );
-  const growthStage =
-    completedSkills.length === 0
-      ? lang === "my"
-        ? "မျိုးစေ့"
-        : "Seed"
-      : completedSkills.length === 1
-      ? lang === "my"
-        ? "အညှောင့်ပေါက်"
-        : "Sprout"
-      : completedSkills.length === 2
-      ? lang === "my"
-        ? "အရွက်ထွက်"
-        : "Leaves"
-      : completedSkills.length < CURATED_TASKS.length
-      ? lang === "my"
-        ? "အဖူးပေါ်"
-        : "Bud"
-      : lang === "my"
-      ? "ပွင့်လန်းပြီ"
-      : "Full Bloom";
+  const currentStageMeta =
+    GROWTH_STAGES[
+      Math.min(GROWTH_STAGES.length - 1, completedSkills.length)
+    ] ?? GROWTH_STAGES[0];
+  const growthStage = lang === "my" ? currentStageMeta.my : currentStageMeta.en;
+
+  const displayedGardenStep =
+    gardenPreviewStep !== null ? gardenPreviewStep : completedSkills.length;
+  const displayedGardenStageMeta =
+    GROWTH_STAGES[
+      Math.min(GROWTH_STAGES.length - 1, displayedGardenStep)
+    ] ?? GROWTH_STAGES[0];
 
   const nextTask = useMemo(() => {
     return (
@@ -227,9 +296,23 @@ export function YaungNiApp() {
     );
   }, [completedSkills]);
 
+  const filteredCreations = useMemo(() => {
+    if (activeCategory === "all") return creations;
+    return creations.filter((item) =>
+      item.tag.toLowerCase().includes(activeCategory.toLowerCase())
+    );
+  }, [creations, activeCategory]);
+
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
-      if (jobFilter !== "all" && job.workType !== jobFilter) return false;
+      if (jobFilter === "saved" && !savedJobIds.includes(job.id)) return false;
+      if (
+        jobFilter !== "all" &&
+        jobFilter !== "saved" &&
+        job.workType !== jobFilter
+      ) {
+        return false;
+      }
       if (jobSearch.trim()) {
         const q = jobSearch.toLowerCase();
         return (
@@ -239,7 +322,7 @@ export function YaungNiApp() {
       }
       return true;
     });
-  }, [jobs, jobFilter, jobSearch]);
+  }, [jobs, jobFilter, jobSearch, savedJobIds]);
 
   const handleRequestShareCreation = () => {
     if (authUser) {
@@ -258,6 +341,13 @@ export function YaungNiApp() {
   };
 
   const handleFinishOnboarding = async () => {
+    if (customName.trim()) {
+      setProfile((prev) => ({
+        ...prev,
+        name: customName.trim(),
+        nameMy: customName.trim(),
+      }));
+    }
     setHasOnboarded(true);
     setActiveTab("home");
     try {
@@ -293,10 +383,12 @@ export function YaungNiApp() {
         ...prev,
         completedSkillIds: [...prev.completedSkillIds, entry.skillId],
       }));
+      setGardenPreviewStep(null);
+      setWaterRippleKey((k) => k + 1);
       showToast(
         lang === "my"
-          ? "Bloom Book တွင်သိမ်းပြီး — အလုပ်ကိုက်ညီမှု တိုးလာပြီ။"
-          : "Plant watered. Bloom Book and job match updated."
+          ? "Bloom Book တွင်သိမ်းပြီး — အပင်ကြီးထွားလာပြီ။"
+          : "Plant watered. Bloom Book updated."
       );
     }
   };
@@ -322,7 +414,7 @@ export function YaungNiApp() {
     }
   };
 
-  const handleSubmitSimulatedApplication = async (job: JobListing) => {
+  const handleSubmitApplication = async (job: JobListing) => {
     const match = computeSkillMatch(completedSkills, job.requiredSkillIds);
     const app: SubmittedApplication = {
       id: `app-${Date.now()}`,
@@ -335,13 +427,11 @@ export function YaungNiApp() {
         hour: "2-digit",
         minute: "2-digit",
       }),
-      isSimulated: true,
+      isSimulated: false,
     };
     setApplications((prev) => [app, ...prev]);
     setApplyPreviewJob(null);
-    showToast(
-      lang === "my" ? "လျှောက်လွှာပေးပို့ပြီး (Demo)" : "Application sent (Demo)"
-    );
+    showToast(lang === "my" ? "လျှောက်လွှာပေးပို့ပြီးပါပြီ" : "Application sent");
     try {
       await fetch("/api/applications", {
         method: "POST",
@@ -349,8 +439,41 @@ export function YaungNiApp() {
         body: JSON.stringify(app),
       });
     } catch {
-      // Ignore offline error
+      // Offline resilient
     }
+  };
+
+  const toggleLike = (id: string) => {
+    setLikedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSaveJob = (id: string) => {
+    const isSaved = savedJobIds.includes(id);
+    setSavedJobIds((prev) =>
+      isSaved ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+    showToast(
+      isSaved
+        ? lang === "my"
+          ? "သိမ်းထားမှု ဖယ်ရှားပြီး"
+          : "Removed from saved"
+        : lang === "my"
+        ? "အလုပ်သိမ်းဆည်းပြီး"
+        : "Saved to bookmarks"
+    );
+  };
+
+  const handleCopyBloomLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      // Clipboard may be restricted
+    }
+    showToast(
+      lang === "my" ? "Bloom Book လင့်ခ်ကူးယူပြီး" : "Bloom Book link copied"
+    );
   };
 
   const navItems: Array<{
@@ -366,145 +489,187 @@ export function YaungNiApp() {
     { id: "profile", en: "Bloom Book", my: "မှတ်တမ်း", icon: User },
   ];
 
-  // ==================== ONBOARDING (EDITORIAL SPLIT ON LAPTOP) ====================
+  const handleTapWelcomeMascot = () => {
+    const idx = WELCOME_EMOTIONS.findIndex((e) => e.pose === welcomePose);
+    const next = WELCOME_EMOTIONS[(idx + 1) % WELCOME_EMOTIONS.length];
+    setWelcomePose(next.pose);
+    setWelcomeLine({ en: next.lineEn, my: next.lineMy });
+  };
+
+  // ==================== INTERACTIVE MASCOT WELCOME SCREEN ====================
   if (!hasOnboarded) {
     return (
-      <div className="min-h-dvh flex items-center justify-center p-4 sm:p-8 lg:p-12 bg-[radial-gradient(ellipse_at_top_right,#FFE8C8_0%,transparent_55%),#FFF8EE]">
-        <div className="w-full max-w-5xl rounded-[32px] bg-white shadow-[0_24px_64px_-20px_rgba(18,57,85,0.16)] border border-[#EEDBC6] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-          {/* Left Sunrise Story Panel */}
-          <div className="lg:col-span-5 bg-gradient-to-b from-[#FFCA64]/35 via-[#FFE0C4]/65 to-[#A8C686]/35 p-8 sm:p-10 flex flex-col justify-between items-start text-left border-b lg:border-b-0 lg:border-r border-[#EEDBC6]">
-            <img
-              src="/images/logo.png"
-              alt="YAUNG NI"
-              className="h-12 w-auto object-contain"
+      <div className="min-h-dvh sunrise-mesh flex flex-col justify-between">
+        {/* Minimal top bar */}
+        <header className="w-full max-w-6xl mx-auto px-5 sm:px-8 pt-5 pb-2 flex items-center justify-between">
+          <img
+            src="/images/logo.png"
+            alt="YAUNG NI"
+            className="h-10 sm:h-11 w-auto object-contain"
+          />
+          <button
+            onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
+            className="text-xs font-semibold text-heading bg-white/85 backdrop-blur px-3.5 py-1.5 rounded-full border border-[#EEDBC6] hover:bg-white transition btn-tactile"
+          >
+            {lang === "en" ? "မြန်မာ" : "English"}
+          </button>
+        </header>
+
+        {/* Responsive editorial split — automatically adapts to screen width */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Interactive Borderless Mascot (NO background box, NO flower) */}
+          <section className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center justify-center gap-4">
+            {/* Floating reaction speech bubble */}
+            <div
+              key={`${welcomePose}-${welcomeLine.en}`}
+              className="px-4 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-[#EEDBC6] shadow-card text-xs sm:text-sm font-semibold text-heading animate-view-enter"
+            >
+              {lang === "my" ? welcomeLine.my : welcomeLine.en}
+            </div>
+
+            <NiNiAvatar
+              pose={welcomePose}
+              size="xl"
+              alt="NiNi interactive mascot"
+              onClick={handleTapWelcomeMascot}
+              onHoverChange={(hovered) => {
+                if (hovered && welcomePose === "welcome") {
+                  setWelcomePose("heart");
+                  setWelcomeLine({
+                    en: customName.trim()
+                      ? `Nice to meet you, ${customName.trim()}!`
+                      : "So glad you're here!",
+                    my: customName.trim()
+                      ? `တွေ့ရတာဝမ်းသာပါတယ် ${customName.trim()}!`
+                      : "တွေ့ရတာ အရမ်းဝမ်းသာပါတယ်!",
+                  });
+                }
+              }}
             />
 
-            <div className="my-8 flex flex-col items-start gap-5">
-              <NiNiAvatar
-                pose="wave"
-                size="lg"
-                alt="NiNi mascot"
-                className="border-4 border-white shadow-warm"
+            {/* Direct emotion triggers */}
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              {WELCOME_EMOTIONS.map((em) => {
+                const active = welcomePose === em.pose;
+                return (
+                  <button
+                    key={em.pose}
+                    type="button"
+                    onClick={() => {
+                      setWelcomePose(em.pose);
+                      setWelcomeLine({ en: em.lineEn, my: em.lineMy });
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition btn-tactile ${
+                      active
+                        ? "bg-[#123955] text-white shadow-sm"
+                        : "bg-white/75 text-[#5C4435] hover:bg-white border border-[#EEDBC6]"
+                    }`}
+                  >
+                    {lang === "my" ? em.labelMy : em.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Clean, low-text personal rhythm setup */}
+          <section className="lg:col-span-6 order-2 lg:order-1 space-y-7 max-w-lg mx-auto lg:mx-0 w-full">
+            <div className="space-y-2.5">
+              <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-heading tracking-[-0.025em] leading-[1.1]">
+                {lang === "my"
+                  ? "အချိန်တိုလေးများမှ လက်တွေ့အခွင့်အလမ်းဆီသို့"
+                  : "Small moments. Real skills. New opportunities."}
+              </h1>
+              <p className="text-sm sm:text-base text-[#5C4435]">
+                {lang === "my"
+                  ? "သင့်အားလပ်ချိန်အတိုင်း ရွေးချယ်ပြီး စတင်လိုက်ပါ။"
+                  : "Pick your daily rhythm and start growing."}
+              </p>
+            </div>
+
+            <div className="space-y-5">
+              {/* Optional name input — NiNi smiles and greets by name */}
+              <input
+                value={customName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCustomName(val);
+                  if (val.trim()) {
+                    setWelcomePose("heart");
+                    setWelcomeLine({
+                      en: `Nice to meet you, ${val.trim()}!`,
+                      my: `တွေ့ရတာဝမ်းသာပါတယ် ${val.trim()}!`,
+                    });
+                  }
+                }}
+                placeholder={lang === "my" ? "သင့်အမည် (ရွေးချယ်)" : "Your name (optional)"}
+                className="w-full rounded-2xl bg-white/90 border border-[#E3CCB4] px-4 py-3 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#AF400E] shadow-sm"
               />
+
+              {/* Daily goal pills */}
               <div className="space-y-2">
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-heading leading-tight tracking-[-0.02em]">
-                  {lang === "my"
-                    ? "အမျိုးသမီးတိုင်းအတွက် အလင်းရောင်သစ်"
-                    : "Every woman deserves a new dawn."}
-                </h2>
-                <p className="text-sm text-[#5C4435] leading-relaxed max-w-xs">
-                  {lang === "my"
-                    ? "တစ်နေ့ ၁၅ မိနစ်မှစတင်၍ လက်တွေ့သက်သေနှင့် အွန်လိုင်းအလုပ်များဆီသို့။"
-                    : "Small moments at home, turned into real work samples and flexible remote jobs."}
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs font-medium text-[#7A5E4B]">
-              Learn · Prove · Earn
-            </p>
-          </div>
-
-          {/* Right Constraint Setup Panel */}
-          <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-between space-y-8 bg-[#FFFDF9]">
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setDemoMode((d) => !d)}
-                className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
-                  demoMode
-                    ? "bg-[#FFF3D4] border-[#E8C589] text-[#7A4B00]"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                }`}
-              >
-                {demoMode ? "Demo Fallback" : "Live Gemini"}
-              </button>
-              <button
-                onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
-                className="text-xs font-semibold text-heading bg-white px-3.5 py-1.5 rounded-full border border-[#EEDBC6] hover:bg-[#FFF8EE] transition"
-              >
-                {lang === "en" ? "မြန်မာ" : "English"}
-              </button>
-            </div>
-
-            <div className="space-y-6 max-w-md">
-              <div className="space-y-2">
-                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-heading tracking-[-0.02em] leading-[1.15]">
-                  {lang === "my"
-                    ? "ဘယ်အရာကို စတင်ချင်လဲ?"
-                    : "What would you love to try?"}
-                </h1>
-                <p className="text-sm text-[#5C4435] leading-relaxed">
-                  {lang === "my"
-                    ? "CV မလိုပါ — သင့်အားလပ်ချိန်နှင့် စက်ပစ္စည်းကိုသာ ရွေးချယ်ပါ။"
-                    : "No CV needed. Choose the schedule that fits your home."}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-heading block mb-1.5">
-                    {lang === "my" ? "တစ်နေ့တာ အချိန်" : "Daily time"}
-                  </label>
-                  <select
-                    value={profile.dailyTotalMinutes}
-                    onChange={(e) =>
-                      setProfile((p) => ({
-                        ...p,
-                        dailyTotalMinutes: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full rounded-xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 text-sm font-medium text-heading"
-                  >
-                    <option value={30}>30 minutes / day</option>
-                    <option value={60}>60 minutes / day</option>
-                    <option value={90}>90 minutes / day</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-heading block mb-1.5">
-                    {lang === "my" ? "တစ်ကြိမ်ဆက်တိုက်အချိန်" : "Uninterrupted block"}
-                  </label>
-                  <select
-                    value={profile.uninterruptedBlockMinutes}
-                    onChange={(e) =>
-                      setProfile((p) => ({
-                        ...p,
-                        uninterruptedBlockMinutes: Number(e.target.value),
-                      }))
-                    }
-                    className="w-full rounded-xl bg-white border border-[#E3CCB4] px-3.5 py-2.5 text-sm font-medium text-heading"
-                  >
-                    <option value={15}>15-minute blocks</option>
-                    <option value={30}>30-minute blocks</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-xs font-semibold text-heading block mb-1.5">
-                  {lang === "my" ? "အသုံးပြုသည့် စက်ပစ္စည်း" : "Primary device"}
+                <span className="text-xs font-semibold text-heading inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-brand-link" />
+                  {lang === "my" ? "တစ်နေ့တာ အချိန်" : "Daily goal"}
                 </span>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["smartphone", "laptop"] as DeviceType[]).map((dev) => {
-                    const active = profile.device === dev;
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[30, 60, 90].map((mins) => {
+                    const active = profile.dailyTotalMinutes === mins;
                     return (
                       <button
-                        key={dev}
+                        key={mins}
                         type="button"
-                        onClick={() => setProfile((p) => ({ ...p, device: dev }))}
-                        className={`py-2.5 px-4 rounded-xl text-sm font-semibold border flex items-center justify-center gap-2 transition ${
+                        onClick={() => {
+                          setProfile((p) => ({ ...p, dailyTotalMinutes: mins }));
+                          setWelcomePose("sprout");
+                          setWelcomeLine({
+                            en: `${mins}m a day — wonderful pace!`,
+                            my: `တစ်နေ့ ${mins} မိနစ် — အရမ်းကောင်းပါတယ်!`,
+                          });
+                        }}
+                        className={`py-2.5 rounded-2xl text-sm font-semibold border transition btn-tactile tabular ${
                           active
                             ? "bg-highlight border-[#E2A878] text-heading shadow-sm"
-                            : "bg-white border-[#EEDBC6] text-[#5C4435] hover:bg-[#FFF8EE]"
+                            : "bg-white/85 border-[#EEDBC6] text-[#5C4435] hover:bg-white"
                         }`}
                       >
-                        {dev === "smartphone" ? (
-                          <Smartphone className="w-4 h-4 text-brand-link" />
-                        ) : (
-                          <Laptop className="w-4 h-4 text-brand-link" />
-                        )}
-                        <span>{dev === "smartphone" ? "Smartphone" : "Laptop"}</span>
+                        {mins}m
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Focus block pills */}
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-heading">
+                  {lang === "my" ? "တစ်ကြိမ်လေ့လာချိန်" : "Session size"}
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[15, 30].map((block) => {
+                    const active = profile.uninterruptedBlockMinutes === block;
+                    return (
+                      <button
+                        key={block}
+                        type="button"
+                        onClick={() => {
+                          setProfile((p) => ({
+                            ...p,
+                            uninterruptedBlockMinutes: block,
+                          }));
+                          setWelcomePose("read");
+                          setWelcomeLine({
+                            en: `${block}-min calm sessions ready.`,
+                            my: `${block} မိနစ်စာ သင်ခန်းစာများ အသင့်ပါ။`,
+                          });
+                        }}
+                        className={`py-2.5 rounded-2xl text-sm font-semibold border transition btn-tactile tabular ${
+                          active
+                            ? "bg-highlight border-[#E2A878] text-heading shadow-sm"
+                            : "bg-white/85 border-[#EEDBC6] text-[#5C4435] hover:bg-white"
+                        }`}
+                      >
+                        {block} min
                       </button>
                     );
                   })}
@@ -512,21 +677,31 @@ export function YaungNiApp() {
               </div>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="pt-1 flex items-center gap-4">
               <button
                 onClick={handleFinishOnboarding}
-                className="px-7 py-3.5 rounded-full bg-action text-white font-semibold text-sm shadow-warm hover:opacity-95 transition inline-flex items-center justify-center gap-2"
+                onMouseEnter={() => {
+                  setWelcomePose("celebrate");
+                  setWelcomeLine({
+                    en: "Let's grow together!",
+                    my: "အတူတူ စတင်ကြစို့!",
+                  });
+                }}
+                className="px-7 py-3.5 rounded-full bg-action text-white font-semibold text-sm shadow-warm hover:opacity-95 btn-tactile inline-flex items-center justify-center gap-2"
               >
                 <span>
-                  {lang === "my"
-                    ? "မအေး (Demo) အဖြစ် စတင်ရန်"
-                    : "Start as Ma Aye (Demo)"}
+                  {lang === "my" ? "စတင်စိုက်ပျိုးရန်" : "Start Growing"}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-          </div>
-        </div>
+          </section>
+        </main>
+
+        <footer className="w-full max-w-6xl mx-auto px-5 sm:px-8 pb-5 text-xs text-[#7A5E4B] flex items-center justify-between">
+          <span>Learn · Prove · Earn</span>
+          <span>YAUNG NI</span>
+        </footer>
       </div>
     );
   }
@@ -534,7 +709,7 @@ export function YaungNiApp() {
   // ==================== MAIN RESPONSIVE WORKSPACE ====================
   return (
     <div className="min-h-dvh flex bg-[#FFF8EE]">
-      {/* LAPTOP LEFT RAIL (lg+) */}
+      {/* DESKTOP LEFT RAIL (lg+) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 shrink-0 bg-[#FFFDF9] border-r border-[#EEDBC6] px-5 py-6 justify-between sticky top-0 h-dvh">
         <div className="space-y-8">
           <button
@@ -553,9 +728,9 @@ export function YaungNiApp() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition btn-tactile ${
                     active
-                      ? "bg-[#FFF1DF] text-heading"
+                      ? "bg-[#FFF1DF] text-heading shadow-sm"
                       : "text-[#5C4435] hover:bg-[#FFF8EE] hover:text-heading"
                   }`}
                 >
@@ -571,20 +746,27 @@ export function YaungNiApp() {
           </nav>
 
           {/* Compact NiNi Progress Strip */}
-          <div className="pt-5 border-t border-[#F2E4D4] flex items-center gap-3 px-1">
-            <NiNiAvatar pose="sprout" size="sm" alt="NiNi" />
+          <button
+            onClick={() => setActiveTab("grow")}
+            className="w-full text-left pt-5 border-t border-[#F2E4D4] flex items-center gap-3 px-1 group"
+          >
+            <NiNiAvatar
+              pose={progressPercent === 100 ? "celebrate" : "sprout"}
+              size="sm"
+              alt="NiNi"
+            />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-heading truncate">
-                {lang === "my" ? profile.nameMy : profile.name}
+              <p className="text-xs font-semibold text-heading truncate group-hover:text-brand-link transition">
+                {authUser?.displayName || (lang === "my" ? profile.nameMy : profile.name)}
               </p>
               <p className="text-xs text-brand-link font-medium tabular">
                 {growthStage} · {completedSkills.length}/{CURATED_TASKS.length}
               </p>
             </div>
-          </div>
+          </button>
         </div>
 
-        {/* Quiet Utility Footer */}
+        {/* Clean Utility Footer */}
         <div className="space-y-2.5 pt-4 border-t border-[#F2E4D4]">
           {authUser ? (
             <button
@@ -603,38 +785,23 @@ export function YaungNiApp() {
               className="w-full py-2 px-3 rounded-xl bg-[#FFF8EE] hover:bg-[#FFF1DF] text-xs font-semibold text-heading flex items-center justify-center gap-1.5 transition"
             >
               <LogIn className="w-3.5 h-3.5 text-brand-link" />
-              <span>{lang === "my" ? "အကောင့်ဝင်ရန်" : "Sign In (Optional)"}</span>
+              <span>{lang === "my" ? "အကောင့်ဝင်ရန်" : "Sign In"}</span>
             </button>
           )}
 
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
-              className="py-1.5 rounded-lg border border-[#EEDBC6] bg-white text-xs font-semibold text-heading hover:bg-[#FFF8EE] transition"
-            >
-              {lang === "en" ? "မြန်မာ" : "English"}
-            </button>
-            <button
-              onClick={() => setDemoMode((d) => !d)}
-              className={`py-1.5 rounded-lg text-xs font-semibold transition ${
-                demoMode
-                  ? "bg-[#FFF3D4] text-[#7A4B00]"
-                  : "bg-emerald-50 text-emerald-900"
-              }`}
-            >
-              {demoMode ? "Demo" : "Live AI"}
-            </button>
-          </div>
-          <p className="text-[11px] text-[#7A5E4B] text-center">
-            {storageMode === "supabase" ? "Supabase Connected" : "Local Seed Mode"}
-          </p>
+          <button
+            onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
+            className="w-full py-2 rounded-xl border border-[#EEDBC6] bg-white text-xs font-semibold text-heading hover:bg-[#FFF8EE] transition"
+          >
+            {lang === "en" ? "မြန်မာဘာသာ" : "Switch to English"}
+          </button>
         </div>
       </aside>
 
       {/* CONTENT COLUMN */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* MOBILE & TABLET HEADER (< lg) */}
-        <header className="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 py-3 bg-[#FFF8EE]/95 backdrop-blur border-b border-[#EEDBC6]">
+        <header className="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 py-3 bg-[#FFF8EE]/90 backdrop-blur-md border-b border-[#EEDBC6]">
           <button onClick={() => setActiveTab("home")} aria-label="Home">
             <img src="/images/logo.png" alt="YAUNG NI" className="h-9 w-auto" />
           </button>
@@ -642,7 +809,7 @@ export function YaungNiApp() {
             {authUser ? (
               <button
                 onClick={handleSignOut}
-                className="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-white border border-[#EEDBC6] text-heading flex items-center gap-1 max-w-[115px]"
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-full bg-white border border-[#EEDBC6] text-heading flex items-center gap-1 max-w-[120px]"
               >
                 <span className="truncate">{authUser.displayName}</span>
                 <LogOut className="w-3 h-3 text-brand-link shrink-0" />
@@ -671,7 +838,7 @@ export function YaungNiApp() {
         {toast && (
           <div
             role="status"
-            className="fixed top-5 right-5 z-50 rounded-2xl bg-[#123955] text-white text-xs font-medium px-4 py-3 shadow-xl flex items-center gap-2"
+            className="fixed top-5 right-5 z-50 rounded-2xl bg-[#123955] text-white text-xs font-medium px-4 py-3 shadow-xl flex items-center gap-2 animate-view-enter"
           >
             <Sparkles className="w-4 h-4 text-[#FFAC00] shrink-0" />
             <span>{toast}</span>
@@ -682,66 +849,120 @@ export function YaungNiApp() {
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 lg:pt-10 pb-28 lg:pb-14 space-y-10">
           {/* ================= TAB 1: HOME ================= */}
           {activeTab === "home" && (
-            <>
-              {/* Asymmetric Editorial Hero Grid on Laptop */}
+            <div className="space-y-10 animate-view-enter">
+              {/* Asymmetric Interactive 3D Hero Grid */}
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                {/* Primary Active Seed Banner (7 cols) */}
-                <div className="lg:col-span-7 rounded-3xl bg-highlight p-6 sm:p-8 border border-[#EBD1B5] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                  <div className="space-y-3 max-w-md">
+                {/* Primary 3D Living Garden Card (7 cols) */}
+                <div className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#FFF3D4] via-[#FFE2C6] to-[#F3E6CE] p-6 sm:p-8 border border-[#EBD1B5] flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                  <div className="space-y-3.5 max-w-md z-10 w-full">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/85 text-heading border border-[#EEDBC6] tabular">
+                        {growthStage} · {completedSkills.length}/{CURATED_TASKS.length}
+                      </span>
+                    </div>
+
                     <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-heading tracking-[-0.02em] leading-tight">
                       {lang === "my"
                         ? "Online Shop မျိုးစေ့"
                         : "Online Shop Seed"}
                     </h1>
+
                     <p className="text-sm text-[#5C4435] leading-relaxed">
                       {lang === "my"
                         ? `နောက်တစ်ဆင့် — ${nextTask.titleMy}`
-                        : `Next up: ${nextTask.title} (${nextTask.durationMinutes} min)`}
+                        : `Next: ${nextTask.title} (${nextTask.durationMinutes} min)`}
                     </p>
-                    <div className="pt-1 flex flex-wrap items-center gap-3">
+
+                    <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => setActiveTask(nextTask)}
+                        className="px-5 py-2.5 rounded-full bg-action text-white text-xs sm:text-sm font-semibold shadow-warm inline-flex items-center gap-2 hover:opacity-95 btn-tactile"
+                      >
+                        <Droplets className="w-4 h-4" />
+                        <span>
+                          {lang === "my" ? "ရေလောင်းလေ့ကျင့်ရန်" : "Practice Next"}
+                        </span>
+                      </button>
                       <button
                         onClick={() => setActiveTab("grow")}
-                        className="px-5 py-2.5 rounded-full bg-action text-white text-xs sm:text-sm font-semibold shadow-warm inline-flex items-center gap-2 hover:opacity-95 transition"
+                        className="px-4 py-2.5 rounded-full bg-white/85 text-heading text-xs sm:text-sm font-semibold border border-[#EEDBC6] hover:bg-white btn-tactile inline-flex items-center gap-1"
                       >
-                        <span>
-                          {lang === "my" ? "ဆက်လက်စိုက်ပျိုးရန်" : "Continue growing"}
-                        </span>
-                        <ArrowRight className="w-4 h-4" />
+                        <span>{lang === "my" ? "ဥယျာဉ်ကြည့်" : "3D Garden"}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
-                      <span className="text-xs font-semibold text-heading tabular">
-                        {growthStage} · {completedSkills.length}/{CURATED_TASKS.length}
-                      </span>
                     </div>
                   </div>
-                  <FlowerGrowthCanvas
-                    step={completedSkills.length}
-                    totalSteps={CURATED_TASKS.length}
-                    className="w-40 h-40 sm:w-48 sm:h-48 shrink-0 self-center"
-                    ariaLabel={`Plant growth stage: ${growthStage}`}
-                  />
+
+                  <div className="relative w-44 h-44 sm:w-52 sm:h-52 shrink-0 flex items-center justify-center">
+                    {waterRippleKey > 0 && (
+                      <span
+                        key={waterRippleKey}
+                        className="pointer-events-none absolute inset-6 rounded-full border-2 border-[#E65A0B]/50 animate-water-ripple"
+                      />
+                    )}
+                    <FlowerGrowthCanvas
+                      step={completedSkills.length}
+                      totalSteps={CURATED_TASKS.length}
+                      showHint
+                      className="w-full h-full"
+                      ariaLabel={`Interactive 3D plant at ${growthStage} stage`}
+                    />
+                  </div>
                 </div>
 
-                {/* Right Companion Panel: Bloom Book & Next Job Match (5 cols) */}
+                {/* Right Companion Panel (5 cols) */}
                 <div className="lg:col-span-5 rounded-3xl bg-white p-6 sm:p-7 border border-[#EEDBC6] shadow-card flex flex-col justify-between gap-5">
-                  <div className="space-y-1.5">
-                    <h2 className="font-serif text-xl font-semibold text-heading">
-                      {lang === "my" ? "သင့်တိုးတက်မှု" : "Your garden status"}
-                    </h2>
-                    <p className="text-sm text-[#5C4435]">
-                      {lang === "my" ? niniNote.my : niniNote.en}
-                    </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <h2 className="font-serif text-xl font-semibold text-heading">
+                        {lang === "my" ? "သင့်တိုးတက်မှု" : "Your rhythm"}
+                      </h2>
+                      <p className="text-sm text-[#5C4435] leading-relaxed">
+                        {lang === "my" ? niniNote.my : niniNote.en}
+                      </p>
+                    </div>
+                    <NiNiAvatar
+                      pose={progressPercent === 100 ? "celebrate" : "sprout"}
+                      size="sm"
+                      alt="NiNi"
+                    />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex justify-between text-xs font-semibold text-heading tabular">
                       <span>{growthStage}</span>
                       <span>{progressPercent}%</span>
                     </div>
                     <div className="h-2.5 rounded-full bg-[#F5E7D7] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-action transition-all duration-500"
-                        style={{ width: `${Math.max(10, progressPercent)}%` }}
+                        className="h-full rounded-full bg-action transition-all duration-700"
+                        style={{ width: `${Math.max(12, progressPercent)}%` }}
                       />
+                    </div>
+                    {/* Interactive milestone dots */}
+                    <div className="flex items-center justify-between pt-1">
+                      {CURATED_TASKS.map((t, idx) => {
+                        const done = completedSkills.includes(t.skillId);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setActiveTask(t)}
+                            title={lang === "my" ? t.titleMy : t.title}
+                            className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full transition btn-tactile ${
+                              done
+                                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                : "bg-[#FFF8EE] text-[#7A5E4B] border border-[#EEDBC6] hover:border-[#E2A878]"
+                            }`}
+                          >
+                            {done ? (
+                              <Check className="w-3 h-3" />
+                            ) : (
+                              <span>{idx + 1}</span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -757,113 +978,137 @@ export function YaungNiApp() {
                       onClick={() => setActiveTab("jobs")}
                       className="text-brand-link hover:underline underline-offset-4 inline-flex items-center gap-1"
                     >
-                      <span>{lang === "my" ? "အလုပ်များကြည့်ရန်" : "View matches"}</span>
+                      <span>{lang === "my" ? "အလုပ်များ" : "Job matches"}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
               </section>
 
-              {/* Categories Row */}
-              <section className="space-y-4">
-                <h2 className="font-serif text-xl font-semibold text-heading">
-                  {lang === "my" ? "နယ်ပယ်များ" : "Browse categories"}
-                </h2>
-                <div className="grid grid-cols-5 sm:grid-cols-5 lg:grid-cols-5 gap-3 sm:gap-4 max-w-2xl">
-                  {CATEGORIES.map((cat, idx) => {
-                    const Icon = cat.icon;
-                    return (
-                      <button
-                        key={cat.id}
-                        onClick={() => setActiveTab(idx === 0 ? "grow" : "explore")}
-                        className="group flex flex-col items-center gap-2 p-2 rounded-2xl hover:bg-white/70 transition"
-                      >
-                        <div
-                          className={`w-14 h-14 rounded-2xl flex items-center justify-center border transition ${
-                            idx === 0
-                              ? "bg-highlight border-[#E2A878] text-brand-link"
-                              : "bg-white border-[#EEDBC6] text-[#7A5E4B] group-hover:border-[#E2A878] group-hover:text-brand-link"
-                          }`}
-                        >
-                          <Icon className="w-6 h-6 stroke-[1.75]" />
-                        </div>
-                        <span className="text-xs font-semibold text-heading text-center">
-                          {lang === "my" ? cat.labelMy : cat.labelEn}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Community Creations Gallery (3-col on Laptop, 2-col on Tablet) */}
-              <section className="space-y-4">
+              {/* Interactive Community Creations with Live Category Filter */}
+              <section className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-serif text-xl font-semibold text-heading">
-                      {lang === "my" ? "Community လက်ရာများ" : "Latest creations"}
-                    </h2>
-                  </div>
+                  <h2 className="font-serif text-xl sm:text-2xl font-semibold text-heading">
+                    {lang === "my" ? "Community လက်ရာများ" : "Community showcase"}
+                  </h2>
                   <button
                     onClick={handleRequestShareCreation}
-                    className="px-4 py-2 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center gap-1.5 hover:opacity-95 transition"
+                    className="px-4 py-2 rounded-full bg-action text-white text-xs font-semibold shadow-warm inline-flex items-center gap-1.5 hover:opacity-95 btn-tactile"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{lang === "my" ? "လက်ရာတင်ရန်" : "Share Creation"}</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {creations.map((item) => {
-                    const Icon = getCreationIcon(item.tag);
+                {/* Interactive Filter Chips */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {CATEGORIES.map((cat) => {
+                    const Icon = cat.icon;
+                    const active = activeCategory === cat.id;
                     return (
-                      <article
-                        key={item.id}
-                        className="rounded-3xl bg-white border border-[#EEDBC6] shadow-card overflow-hidden card-lift flex flex-col"
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setActiveCategory(cat.id)}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition btn-tactile ${
+                          active
+                            ? "bg-[#123955] text-white border-[#123955]"
+                            : "bg-white border-[#EEDBC6] text-[#5C4435] hover:bg-[#FFF1DF]"
+                        }`}
                       >
-                        <div className="h-36 bg-gradient-to-br from-[#FFF3D4] via-[#FFE2C9] to-[#FDEBD8] flex items-center justify-center relative">
-                          <div className="w-16 h-16 rounded-2xl bg-white/90 border border-[#F0D6BC] flex items-center justify-center text-brand-link shadow-sm">
-                            <Icon className="w-8 h-8 stroke-[1.6]" />
-                          </div>
-                          <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/90 text-heading">
-                            {item.tag}
-                          </span>
-                        </div>
-                        <div className="p-4 flex items-start justify-between gap-3 flex-1">
-                          <div className="min-w-0 space-y-0.5">
-                            <h3 className="font-serif text-base font-semibold text-heading truncate">
-                              {lang === "my" ? item.titleMy : item.title}
-                            </h3>
-                            <p className="text-xs text-[#7A5E4B] truncate">
-                              {item.creator}
-                            </p>
-                            {item.caption && (
-                              <p className="text-xs text-[#5C4435] pt-1 line-clamp-2">
-                                {item.caption}
-                              </p>
-                            )}
-                          </div>
-                          <span className="text-xs font-bold text-brand-link shrink-0 tabular">
-                            {item.price}
-                          </span>
-                        </div>
-                      </article>
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{lang === "my" ? cat.labelMy : cat.labelEn}</span>
+                      </button>
                     );
                   })}
                 </div>
+
+                {filteredCreations.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-[#EEDBC6] p-8 text-center space-y-3">
+                    <p className="text-sm text-[#5C4435]">
+                      {lang === "my"
+                        ? "ဤကဏ္ဍတွင် လက်ရာမရှိသေးပါ။ ပထမဆုံးတင်သူဖြစ်လိုက်ပါ။"
+                        : "No creations in this category yet. Be the first to share."}
+                    </p>
+                    <button
+                      onClick={handleRequestShareCreation}
+                      className="px-4 py-2 rounded-full bg-action text-white text-xs font-semibold shadow-warm btn-tactile"
+                    >
+                      {lang === "my" ? "လက်ရာတင်ရန်" : "Share Creation"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {filteredCreations.map((item) => {
+                      const Icon = getCreationIcon(item.tag);
+                      const liked = likedIds.includes(item.id);
+                      return (
+                        <article
+                          key={item.id}
+                          onClick={() => setSelectedCreation(item)}
+                          className="cursor-pointer rounded-3xl bg-white border border-[#EEDBC6] shadow-card overflow-hidden card-lift flex flex-col group"
+                        >
+                          <div className="h-36 bg-gradient-to-br from-[#FFF3D4] via-[#FFE2C9] to-[#FDEBD8] flex items-center justify-center relative">
+                            <div className="w-16 h-16 rounded-2xl bg-white/90 border border-[#F0D6BC] flex items-center justify-center text-brand-link shadow-sm group-hover:scale-105 transition-transform duration-200">
+                              <Icon className="w-8 h-8 stroke-[1.6]" />
+                            </div>
+                            <span className="absolute top-3 left-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/90 text-heading">
+                              {item.tag}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Like creation"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleLike(item.id);
+                              }}
+                              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition btn-tactile ${
+                                liked
+                                  ? "bg-[#E65A0B] text-white shadow-sm"
+                                  : "bg-white/90 text-[#7A5E4B] hover:text-[#E65A0B]"
+                              }`}
+                            >
+                              <Heart
+                                className={`w-4 h-4 ${liked ? "fill-current" : ""}`}
+                              />
+                            </button>
+                          </div>
+                          <div className="p-4 flex items-start justify-between gap-3 flex-1">
+                            <div className="min-w-0 space-y-0.5">
+                              <h3 className="font-serif text-base font-semibold text-heading truncate">
+                                {lang === "my" ? item.titleMy : item.title}
+                              </h3>
+                              <p className="text-xs text-[#7A5E4B] truncate">
+                                {item.creator}
+                              </p>
+                              {item.caption && (
+                                <p className="text-xs text-[#5C4435] pt-1 line-clamp-2">
+                                  {item.caption}
+                                </p>
+                              )}
+                            </div>
+                            <span className="text-xs font-bold text-brand-link shrink-0 tabular">
+                              {item.price}
+                            </span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
-            </>
+            </div>
           )}
 
           {/* ================= TAB 2: EXPLORE ================= */}
           {activeTab === "explore" && (
-            <div className="space-y-8">
+            <div className="space-y-8 animate-view-enter">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#EEDBC6]">
                 <div className="flex items-center gap-4">
                   <NiNiAvatar pose="welcome" size="md" alt="NiNi" />
                   <div>
                     <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-heading">
-                      {lang === "my" ? "မျိုးစေ့များ ရှာဖွေရန်" : "Plant a seed"}
+                      {lang === "my" ? "လမ်းကြောင်းများ" : "Skill tracks"}
                     </h1>
                     <p className="text-sm text-[#5C4435] mt-0.5">
                       {lang === "my"
@@ -876,82 +1121,134 @@ export function YaungNiApp() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="rounded-3xl bg-white p-6 border-2 border-[#E2A878] shadow-card flex flex-col justify-between gap-5 card-lift">
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      Active Track
+                      {lang === "my" ? "လက်ရှိဖွင့်ထားသည်" : "Available Now"}
                     </span>
                     <h2 className="font-serif text-xl font-semibold text-heading">
                       Online Shop Assistant
                     </h2>
                     <p className="text-sm text-[#5C4435]">
-                      4 micro-tasks · 15 min/day · Remote SME ready
+                      4 micro-tasks · 15 min/day
                     </p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {(Object.keys(SKILL_LABELS) as SkillId[]).map((sid) => (
+                        <span
+                          key={sid}
+                          className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#FFF8EE] text-[#5C4435] border border-[#EEDBC6]"
+                        >
+                          {lang === "my"
+                            ? SKILL_LABELS[sid].my
+                            : SKILL_LABELS[sid].en}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <button
                     onClick={() => setActiveTab("grow")}
-                    className="w-full py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm"
+                    className="w-full py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm btn-tactile"
                   >
-                    Open My Garden
+                    {lang === "my" ? "ဥယျာဉ်ဖွင့်ရန်" : "Open My Garden"}
                   </button>
                 </div>
 
                 {[
                   {
+                    id: "baking",
                     title: "Home Baking Storefront",
-                    sub: "Phase 2 · Menu photography & pre-order flow",
+                    sub: "Menu photography & pre-order management",
                   },
                   {
-                    title: "Basic Virtual Bookkeeping",
-                    sub: "Phase 2 · Weekly income & order sheets",
+                    id: "bookkeeping",
+                    title: "Virtual Bookkeeping",
+                    sub: "Weekly income & cashflow sheets",
                   },
-                ].map((t, i) => (
-                  <div
-                    key={i}
-                    className="rounded-3xl bg-white/70 p-6 border border-[#EEDBC6] flex flex-col justify-between gap-4 opacity-80"
-                  >
-                    <div className="space-y-2">
-                      <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FFF1DF] text-[#7A5E4B]">
-                        Planned
-                      </span>
-                      <h2 className="font-serif text-xl font-semibold text-heading">
-                        {t.title}
-                      </h2>
-                      <p className="text-sm text-[#5C4435]">{t.sub}</p>
+                ].map((t) => {
+                  const notified = notifiedTracks.includes(t.id);
+                  return (
+                    <div
+                      key={t.id}
+                      className="rounded-3xl bg-white p-6 border border-[#EEDBC6] shadow-card flex flex-col justify-between gap-5 card-lift"
+                    >
+                      <div className="space-y-2.5">
+                        <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FFF1DF] text-[#7A5E4B]">
+                          {lang === "my" ? "မကြာမီ" : "Opening Soon"}
+                        </span>
+                        <h2 className="font-serif text-xl font-semibold text-heading">
+                          {t.title}
+                        </h2>
+                        <p className="text-sm text-[#5C4435]">{t.sub}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifiedTracks((prev) =>
+                            notified
+                              ? prev.filter((x) => x !== t.id)
+                              : [...prev, t.id]
+                          );
+                          showToast(
+                            notified
+                              ? "Reminder removed"
+                              : `We'll notify you when ${t.title} opens.`
+                          );
+                        }}
+                        className={`w-full py-2.5 rounded-full text-xs font-semibold border transition btn-tactile inline-flex items-center justify-center gap-1.5 ${
+                          notified
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : "bg-[#FFF8EE] border-[#EEDBC6] text-heading hover:bg-[#FFF1DF]"
+                        }`}
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        <span>{notified ? "Notified" : "Notify Me"}</span>
+                      </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* ================= TAB 3: MY GARDEN (MASTER-DETAIL ON LAPTOP) ================= */}
+          {/* ================= TAB 3: MY GARDEN (INTERACTIVE 3D STUDIO) ================= */}
           {activeTab === "grow" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Sticky Plant Panel (5 cols) */}
-              <section className="lg:col-span-5 lg:sticky lg:top-10 rounded-3xl bg-gradient-to-b from-[#FFCA64]/35 via-[#FFE0C4]/65 to-[#A8C686]/35 p-6 sm:p-7 border border-[#EBD1B5] space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-view-enter">
+              {/* Left Sticky 3D Plant Studio (5 cols) */}
+              <section className="lg:col-span-5 lg:sticky lg:top-10 rounded-3xl bg-gradient-to-b from-[#FFCA64]/35 via-[#FFE0C4]/65 to-[#A8C686]/35 p-6 sm:p-7 border border-[#EBD1B5] space-y-5">
                 <div className="flex items-center justify-between">
                   <h1 className="font-serif text-2xl font-semibold text-heading">
                     {lang === "my" ? "ကျွန်မ၏ ဥယျာဉ်" : "My Garden"}
                   </h1>
                   <span className="text-xs font-semibold text-brand-link bg-white/90 px-3 py-1 rounded-full">
-                    {growthStage}
+                    {lang === "my"
+                      ? displayedGardenStageMeta.my
+                      : displayedGardenStageMeta.en}
                   </span>
                 </div>
 
-                {/* Transparent 3D Seed-to-Flower Growth Stage */}
+                {/* Interactive 3D Seed-to-Flower Canvas */}
                 <div className="relative flex flex-col items-center">
+                  {waterRippleKey > 0 && (
+                    <span
+                      key={waterRippleKey}
+                      className="pointer-events-none absolute inset-10 rounded-full border-2 border-[#E65A0B]/45 animate-water-ripple"
+                    />
+                  )}
                   <FlowerGrowthCanvas
-                    step={completedSkills.length}
+                    step={displayedGardenStep}
                     totalSteps={CURATED_TASKS.length}
                     replayTrigger={growthReplayKey}
-                    className="w-full h-56 sm:h-64"
-                    ariaLabel={`3D plant at ${growthStage} stage (${completedSkills.length} of ${CURATED_TASKS.length} skills)`}
+                    showHint
+                    className="w-full h-60 sm:h-72"
+                    ariaLabel={`3D plant at ${displayedGardenStageMeta.en} stage`}
                   />
                   <button
                     type="button"
-                    onClick={() => setGrowthReplayKey((k) => k + 1)}
-                    title={lang === "my" ? "ကြီးထွားပုံ ပြန်ကြည့်ရန်" : "Replay growth animation"}
-                    className="absolute top-1 right-1 p-2 rounded-full bg-white/80 hover:bg-white text-heading shadow-sm transition inline-flex items-center gap-1.5 text-[11px] font-semibold"
+                    onClick={() => {
+                      setGardenPreviewStep(null);
+                      setGrowthReplayKey((k) => k + 1);
+                    }}
+                    title={lang === "my" ? "ကြီးထွားပုံ ပြန်ကြည့်ရန်" : "Replay growth"}
+                    className="absolute top-1 right-1 p-2 rounded-full bg-white/85 hover:bg-white text-heading shadow-sm transition inline-flex items-center gap-1.5 text-[11px] font-semibold btn-tactile"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">
@@ -960,12 +1257,40 @@ export function YaungNiApp() {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* Interactive 3D Stage Scrubber */}
+                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                  {GROWTH_STAGES.map((st) => {
+                    const active = displayedGardenStep === st.step;
+                    const isEarned = st.step <= completedSkills.length;
+                    return (
+                      <button
+                        key={st.step}
+                        type="button"
+                        onClick={() =>
+                          setGardenPreviewStep(
+                            st.step === completedSkills.length ? null : st.step
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition btn-tactile ${
+                          active
+                            ? "bg-[#123955] text-white shadow-sm"
+                            : isEarned
+                            ? "bg-white/90 text-heading border border-[#E2A878]"
+                            : "bg-white/60 text-[#7A5E4B] border border-[#EEDBC6] hover:bg-white"
+                        }`}
+                      >
+                        {lang === "my" ? st.my : st.en}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
                   <NiNiAvatar
                     pose={progressPercent === 100 ? "celebrate" : "sprout"}
                     size="sm"
-                    alt="NiNi growing"
-                    className="border-2 border-white shadow-sm shrink-0"
+                    alt="NiNi"
+                    className="shrink-0"
                   />
                   <div className="space-y-0.5">
                     <p className="font-serif text-base font-semibold text-heading">
@@ -980,7 +1305,7 @@ export function YaungNiApp() {
                 <div className="space-y-2">
                   <div className="h-2.5 rounded-full bg-white/85 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-action transition-all duration-500"
+                      className="h-full rounded-full bg-action transition-all duration-700"
                       style={{ width: `${Math.max(12, progressPercent)}%` }}
                     />
                   </div>
@@ -988,22 +1313,20 @@ export function YaungNiApp() {
                     <span>
                       {completedSkills.length} of {CURATED_TASKS.length} watered
                     </span>
-                    <span>
-                      {profile.uninterruptedBlockMinutes}m · {profile.device}
-                    </span>
+                    <span>{profile.uninterruptedBlockMinutes} min blocks</span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => setActiveTab("profile")}
-                  className="w-full py-2.5 rounded-full bg-white text-heading font-semibold text-xs shadow-sm hover:bg-[#FFFDF9] transition flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-full bg-white text-heading font-semibold text-xs shadow-sm hover:bg-[#FFFDF9] btn-tactile flex items-center justify-center gap-2"
                 >
                   <BookMarked className="w-4 h-4 text-brand-link" />
                   <span className="tabular">Open Bloom Book ({passport.length})</span>
                 </button>
               </section>
 
-              {/* Right Clean Watering Path List (7 cols — no nested cards) */}
+              {/* Right Watering Path List (7 cols) */}
               <section className="lg:col-span-7 space-y-4">
                 <div className="flex items-baseline justify-between">
                   <h2 className="font-serif text-xl font-semibold text-heading">
@@ -1011,7 +1334,7 @@ export function YaungNiApp() {
                       ? "ရေလောင်းလေ့ကျင့်ခန်း ၄ ခု"
                       : "4 Watering Activities"}
                   </h2>
-                  <span className="text-xs text-[#7A5E4B]">
+                  <span className="text-xs text-[#7A5E4B] tabular">
                     14 days · 15 min each
                   </span>
                 </div>
@@ -1023,11 +1346,11 @@ export function YaungNiApp() {
                       <button
                         key={task.id}
                         onClick={() => setActiveTask(task)}
-                        className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-[#FFFBF5] transition"
+                        className="w-full text-left p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-[#FFFBF5] transition group"
                       >
                         <div className="flex items-center gap-4 min-w-0">
                           <div
-                            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
                               done
                                 ? "bg-emerald-50 text-emerald-700"
                                 : "bg-highlight text-brand-link"
@@ -1045,7 +1368,7 @@ export function YaungNiApp() {
                             </p>
                             <p className="text-xs text-[#7A5E4B] mt-0.5 tabular">
                               {task.dayRange} · {task.durationMinutes} min
-                              {!done ? " · Skill gap" : " · In Bloom Book"}
+                              {!done ? " · Ready to water" : " · Verified"}
                             </p>
                           </div>
                         </div>
@@ -1060,7 +1383,7 @@ export function YaungNiApp() {
                           >
                             {done ? "Completed" : "Practice"}
                           </span>
-                          <ChevronRight className="w-4 h-4 text-[#8A6D5A]" />
+                          <ChevronRight className="w-4 h-4 text-[#8A6D5A] group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </button>
                     );
@@ -1072,7 +1395,7 @@ export function YaungNiApp() {
 
           {/* ================= TAB 4: JOBS ================= */}
           {activeTab === "jobs" && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-view-enter">
               <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#EEDBC6]">
                 <div>
                   <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-heading">
@@ -1080,46 +1403,45 @@ export function YaungNiApp() {
                   </h1>
                   <p className="text-sm text-[#5C4435] mt-1">
                     {lang === "my"
-                      ? "Online Shop မျိုးစေ့နှင့် ကိုက်ညီသော အွန်လိုင်းအလုပ်များ"
-                      : "Remote SME micro-jobs matched to your Bloom Book."}
+                      ? "သင့် Bloom Book နှင့် ကိုက်ညီသော အွန်လိုင်းအလုပ်များ"
+                      : "Flexible remote roles matched to your Bloom Book."}
                   </p>
                 </div>
                 <button
                   onClick={() => setShowEmployerModal(true)}
-                  className="px-5 py-2.5 rounded-full bg-action text-white text-xs sm:text-sm font-semibold shadow-warm inline-flex items-center gap-1.5 hover:opacity-95 transition"
+                  className="px-5 py-2.5 rounded-full bg-action text-white text-xs sm:text-sm font-semibold shadow-warm inline-flex items-center gap-1.5 hover:opacity-95 btn-tactile"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>
-                    {lang === "my" ? "အလုပ်တင်ရန် (Employer)" : "Post Job (Employer)"}
-                  </span>
+                  <span>{lang === "my" ? "အလုပ်တင်ရန်" : "Post a Job"}</span>
                 </button>
               </div>
 
-              {/* Clean Single-Row Search & Filter Bar */}
+              {/* Search & Filter Bar */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div className="flex-1 flex items-center gap-2.5 rounded-2xl bg-white border border-[#EEDBC6] px-4 py-2.5">
+                <div className="flex-1 flex items-center gap-2.5 rounded-2xl bg-white border border-[#EEDBC6] px-4 py-2.5 focus-within:border-[#AF400E] transition">
                   <Search className="w-4 h-4 text-brand-link shrink-0" />
                   <input
                     value={jobSearch}
                     onChange={(e) => setJobSearch(e.target.value)}
                     placeholder={
-                      lang === "my" ? "အလုပ်ရှာရန်..." : "Search remote jobs or SMEs..."
+                      lang === "my" ? "အလုပ်ရှာရန်..." : "Search roles or businesses..."
                     }
                     className="w-full text-sm text-heading bg-transparent focus:outline-none placeholder:text-[#8A6D5A]"
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 overflow-x-auto pb-0.5">
                   {(
                     [
                       { id: "all", en: "All", my: "အားလုံး" },
                       { id: "remote", en: "Remote", my: "အွန်လိုင်း" },
                       { id: "part_time", en: "Part-time", my: "အချိန်ပိုင်း" },
+                      { id: "saved", en: "Saved", my: "သိမ်းထား" },
                     ] as const
                   ).map((f) => (
                     <button
                       key={f.id}
                       onClick={() => setJobFilter(f.id)}
-                      className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+                      className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition btn-tactile ${
                         jobFilter === f.id
                           ? "bg-[#123955] text-white"
                           : "bg-white border border-[#EEDBC6] text-heading hover:bg-[#FFF1DF]"
@@ -1131,166 +1453,235 @@ export function YaungNiApp() {
                 </div>
               </div>
 
-              {/* 2-Column Editorial Job Cards on Tablet/Laptop */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {filteredJobs.map((job) => {
-                  const match = computeSkillMatch(
-                    completedSkills,
-                    job.requiredSkillIds
-                  );
-                  const alreadyApplied = applications.some(
-                    (a) => a.jobId === job.id
-                  );
-                  const reported = reportedJobIds.includes(job.id);
+              {filteredJobs.length === 0 ? (
+                <div className="rounded-3xl bg-white border border-[#EEDBC6] p-10 text-center space-y-2">
+                  <p className="font-serif text-lg font-semibold text-heading">
+                    {lang === "my" ? "အလုပ်မတွေ့ရှိပါ" : "No matching jobs"}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setJobFilter("all");
+                      setJobSearch("");
+                    }}
+                    className="text-xs font-semibold text-brand-link hover:underline"
+                  >
+                    {lang === "my" ? "အားလုံးပြန်ကြည့်ရန်" : "Reset filters"}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {filteredJobs.map((job) => {
+                    const match = computeSkillMatch(
+                      completedSkills,
+                      job.requiredSkillIds
+                    );
+                    const alreadyApplied = applications.some(
+                      (a) => a.jobId === job.id
+                    );
+                    const reported = reportedJobIds.includes(job.id);
+                    const saved = savedJobIds.includes(job.id);
 
-                  return (
-                    <article
-                      key={job.id}
-                      className="rounded-3xl bg-white p-6 border border-[#EEDBC6] shadow-card card-lift flex flex-col justify-between gap-5"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            Screening Passed
-                          </span>
-                          <span className="text-xs font-bold text-brand-link tabular">
-                            {match.coveragePercent}% match
-                          </span>
-                        </div>
-
-                        <div>
-                          <h2 className="font-serif text-lg font-semibold text-heading leading-snug">
-                            {lang === "my" ? job.titleMy : job.title}
-                          </h2>
-                          <p className="text-xs text-[#7A5E4B] mt-1">
-                            {job.employer} · {job.schedule}
-                          </p>
-                        </div>
-
-                        {/* Direct Skill Chips (No nested card box) */}
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {job.requiredSkillIds.map((sid) => {
-                            const hasSkill = match.matched.includes(sid);
-                            return (
+                    return (
+                      <article
+                        key={job.id}
+                        className="rounded-3xl bg-white p-6 border border-[#EEDBC6] shadow-card card-lift flex flex-col justify-between gap-5"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Zero-Fee Verified
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-brand-link tabular">
+                                {match.coveragePercent}% match
+                              </span>
                               <button
-                                key={sid}
                                 type="button"
-                                onClick={() =>
-                                  !hasSkill && handleOpenTaskBySkill(sid)
-                                }
-                                className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition ${
-                                  hasSkill
-                                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                                    : "bg-[#FFF8EE] border-[#E8C8A9] text-brand-link hover:bg-[#FFF1DF]"
+                                onClick={() => toggleSaveJob(job.id)}
+                                aria-label="Save job"
+                                className={`p-1.5 rounded-full transition btn-tactile ${
+                                  saved
+                                    ? "bg-[#FFF1DF] text-brand-link"
+                                    : "text-[#8A6D5A] hover:bg-[#FFF8EE]"
                                 }`}
                               >
-                                {hasSkill ? "✓ " : "+ "}
-                                {lang === "my"
-                                  ? SKILL_LABELS[sid].my
-                                  : SKILL_LABELS[sid].en}
+                                <Bookmark
+                                  className={`w-4 h-4 ${saved ? "fill-current" : ""}`}
+                                />
                               </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                            </div>
+                          </div>
 
-                      <div className="pt-4 border-t border-[#F2E4D4] flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-bold text-heading tabular">
-                            {job.statedPay.split("(")[0].trim()}
-                          </p>
-                          <p className="text-[11px] text-[#7A5E4B]">
-                            Zero-Fee · Sample SME
-                          </p>
+                          <div>
+                            <h2 className="font-serif text-lg font-semibold text-heading leading-snug">
+                              {lang === "my" ? job.titleMy : job.title}
+                            </h2>
+                            <p className="text-xs text-[#7A5E4B] mt-1">
+                              {job.employer} · {job.schedule}
+                            </p>
+                          </div>
+
+                          {/* Interactive Skill Chips */}
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {job.requiredSkillIds.map((sid) => {
+                              const hasSkill = match.matched.includes(sid);
+                              return (
+                                <button
+                                  key={sid}
+                                  type="button"
+                                  onClick={() =>
+                                    !hasSkill && handleOpenTaskBySkill(sid)
+                                  }
+                                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border transition ${
+                                    hasSkill
+                                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                      : "bg-[#FFF8EE] border-[#E8C8A9] text-brand-link hover:bg-[#FFF1DF]"
+                                  }`}
+                                >
+                                  {hasSkill ? "✓ " : "+ "}
+                                  {lang === "my"
+                                    ? SKILL_LABELS[sid].my
+                                    : SKILL_LABELS[sid].en}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => {
-                              setReportedJobIds((p) => [...p, job.id]);
-                              showToast("Flagged for review (Demo).");
-                            }}
-                            disabled={reported}
-                            title="Report suspicious listing"
-                            className="p-2 rounded-full bg-[#FFF8EE] text-[#7A5E4B] hover:text-red-700 disabled:opacity-40 transition"
-                          >
-                            <Flag className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setApplyPreviewJob(job)}
-                            disabled={alreadyApplied}
-                            className={`px-5 py-2 rounded-full text-xs font-semibold transition ${
-                              alreadyApplied
-                                ? "bg-emerald-100 text-emerald-900"
-                                : "bg-action text-white shadow-sm hover:opacity-95"
-                            }`}
-                          >
-                            {alreadyApplied
-                              ? "Applied"
-                              : lang === "my"
-                              ? "လျှောက်ရန်"
-                              : "Apply"}
-                          </button>
+                        <div className="pt-4 border-t border-[#F2E4D4] flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-bold text-heading tabular">
+                              {job.statedPay.split("(")[0].trim()}
+                            </p>
+                            <p className="text-[11px] text-[#7A5E4B]">
+                              {job.verificationLabel}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setReportedJobIds((p) => [...p, job.id]);
+                                showToast(
+                                  lang === "my"
+                                    ? "စစ်ဆေးရန် တိုင်ကြားပြီးပါပြီ"
+                                    : "Listing reported for review"
+                                );
+                              }}
+                              disabled={reported}
+                              title="Report listing"
+                              className="p-2 rounded-full bg-[#FFF8EE] text-[#7A5E4B] hover:text-red-700 disabled:opacity-40 transition"
+                            >
+                              <Flag className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setApplyPreviewJob(job)}
+                              disabled={alreadyApplied}
+                              className={`px-5 py-2 rounded-full text-xs font-semibold transition btn-tactile ${
+                                alreadyApplied
+                                  ? "bg-emerald-100 text-emerald-900"
+                                  : "bg-action text-white shadow-sm hover:opacity-95"
+                              }`}
+                            >
+                              {alreadyApplied
+                                ? "Applied"
+                                : lang === "my"
+                                ? "လျှောက်ရန်"
+                                : "Apply"}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
           {/* ================= TAB 5: PROFILE & BLOOM BOOK ================= */}
           {activeTab === "profile" && (
-            <div className="space-y-8">
-              {/* Clean Profile Header */}
-              <div className="rounded-3xl bg-white p-6 border border-[#EEDBC6] shadow-card flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-8 animate-view-enter">
+              {/* Interactive Profile Header */}
+              <div className="rounded-3xl bg-white p-6 border border-[#EEDBC6] shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
                   <NiNiAvatar pose="heart" size="md" alt="NiNi" />
                   <div>
                     <h1 className="font-serif text-2xl font-semibold text-heading">
-                      {lang === "my" ? profile.nameMy : profile.name}
+                      {authUser?.displayName ||
+                        (lang === "my" ? profile.nameMy : profile.name)}
                     </h1>
-                    <p className="text-xs sm:text-sm text-[#7A5E4B] tabular">
-                      {profile.dailyTotalMinutes}m/day · {profile.device} · Demo Profile
+                    <p className="text-xs sm:text-sm text-[#7A5E4B] mt-0.5">
+                      {lang === "my" ? profile.bioMy : profile.bio}
                     </p>
                   </div>
                 </div>
 
-                <button
-                  onClick={() => {
-                    setProfile((p) => ({ ...p, paused: !p.paused }));
-                    showToast(
-                      !profile.paused
-                        ? "Paused with zero penalty."
-                        : "Welcome back!"
-                    );
-                  }}
-                  className="text-xs font-semibold px-4 py-2 rounded-full bg-[#FFF1DF] text-heading hover:bg-[#FFE4C4] transition inline-flex items-center gap-1.5"
-                >
-                  {profile.paused ? (
-                    <>
-                      <PlayCircle className="w-4 h-4 text-emerald-700" />
-                      <span>Resume</span>
-                    </>
-                  ) : (
-                    <>
-                      <PauseCircle className="w-4 h-4 text-brand-link" />
-                      <span>Pause</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Live daily goal pills */}
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFF8EE] border border-[#EEDBC6]">
+                    {[30, 60, 90].map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => {
+                          setProfile((p) => ({ ...p, dailyTotalMinutes: mins }));
+                          showToast(`Daily rhythm set to ${mins}m`);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tabular transition ${
+                          profile.dailyTotalMinutes === mins
+                            ? "bg-[#123955] text-white"
+                            : "text-[#7A5E4B] hover:text-heading"
+                        }`}
+                      >
+                        {mins}m
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={handleCopyBloomLink}
+                    className="text-xs font-semibold px-3.5 py-2 rounded-full bg-white border border-[#EEDBC6] text-heading hover:bg-[#FFF8EE] transition inline-flex items-center gap-1.5 btn-tactile"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-brand-link" />
+                    <span>{lang === "my" ? "မျှဝေရန်" : "Share"}</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setProfile((p) => ({ ...p, paused: !p.paused }));
+                      showToast(
+                        !profile.paused
+                          ? "Paused with zero penalty."
+                          : "Welcome back!"
+                      );
+                    }}
+                    className="text-xs font-semibold px-3.5 py-2 rounded-full bg-[#FFF1DF] text-heading hover:bg-[#FFE4C4] transition inline-flex items-center gap-1.5 btn-tactile"
+                  >
+                    {profile.paused ? (
+                      <>
+                        <PlayCircle className="w-4 h-4 text-emerald-700" />
+                        <span>Resume</span>
+                      </>
+                    ) : (
+                      <>
+                        <PauseCircle className="w-4 h-4 text-brand-link" />
+                        <span>Pause</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {/* Bloom Book Grid */}
+              {/* Bloom Book Evidence Grid */}
               <section className="space-y-4">
                 <div className="flex items-baseline justify-between">
                   <h2 className="font-serif text-xl font-semibold text-heading">
                     Bloom Book
                   </h2>
                   <span className="text-xs text-[#7A5E4B]">
-                    AI-assessed practice evidence
+                    Verified practice portfolio
                   </span>
                 </div>
 
@@ -1298,7 +1689,7 @@ export function YaungNiApp() {
                   {passport.map((entry) => (
                     <article
                       key={entry.id}
-                      className="rounded-3xl bg-white p-5 sm:p-6 border border-[#EEDBC6] shadow-card space-y-4"
+                      className="rounded-3xl bg-white p-5 sm:p-6 border border-[#EEDBC6] shadow-card space-y-4 card-lift"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -1318,31 +1709,41 @@ export function YaungNiApp() {
                         &ldquo;{entry.submittedSample}&rdquo;
                       </blockquote>
 
-                      <div className="pt-3 border-t border-[#F2E4D4] grid grid-cols-2 gap-x-4 gap-y-2">
-                        {entry.rubric.map((r, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-center justify-between text-xs gap-2"
-                          >
-                            <span className="text-[#7A5E4B] truncate">
-                              {lang === "my" ? r.criterionMy : r.criterion}
-                            </span>
-                            <span className="font-semibold text-heading tabular shrink-0">
-                              {r.score}/{r.max}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="pt-3 border-t border-[#F2E4D4] grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5">
+                        {entry.rubric.map((r, idx) => {
+                          const pct = Math.round(
+                            (r.score / Math.max(1, r.max)) * 100
+                          );
+                          return (
+                            <div key={idx} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs gap-2">
+                                <span className="text-[#7A5E4B] truncate">
+                                  {lang === "my" ? r.criterionMy : r.criterion}
+                                </span>
+                                <span className="font-semibold text-heading tabular shrink-0">
+                                  {r.score}/{r.max}
+                                </span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-[#F5E7D7] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-action"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </article>
                   ))}
                 </div>
               </section>
 
-              {/* Applications */}
+              {/* My Applications */}
               {applications.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="font-serif text-xl font-semibold text-heading">
-                    Simulated Applications
+                    {lang === "my" ? "လျှောက်ထားသော အလုပ်များ" : "My Applications"}
                   </h2>
                   <div className="rounded-3xl bg-white border border-[#EEDBC6] divide-y divide-[#F2E4D4] overflow-hidden">
                     {applications.map((app) => (
@@ -1373,7 +1774,7 @@ export function YaungNiApp() {
         {/* MOBILE & TABLET FLOATING BOTTOM NAV (< lg) */}
         <nav
           aria-label="Mobile Navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-[#EEDBC6] shadow-nav px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-end justify-around"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EEDBC6] shadow-nav px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-end justify-around"
         >
           <button
             onClick={() => setActiveTab("home")}
@@ -1401,18 +1802,18 @@ export function YaungNiApp() {
 
           <button
             onClick={() => setActiveTab("grow")}
-            className="flex flex-col items-center -mt-6"
+            className="flex flex-col items-center -mt-6 btn-tactile"
             aria-label="My Garden"
           >
             <div className="w-14 h-14 rounded-full bg-sunrise text-white shadow-warm flex items-center justify-center border-4 border-[#FFF8EE]">
-              <Plus className="w-7 h-7 stroke-[2.5]" />
+              <Sprout className="w-6 h-6 stroke-[2.2]" />
             </div>
             <span
               className={`text-[11px] font-bold mt-0.5 ${
                 activeTab === "grow" ? "text-brand-link" : "text-[#7A5E4B]"
               }`}
             >
-              {lang === "my" ? "စိုက်ပျိုး" : "Grow"}
+              {lang === "my" ? "ဥယျာဉ်" : "Garden"}
             </span>
           </button>
 
@@ -1474,7 +1875,7 @@ export function YaungNiApp() {
             setShowAuthModal(false);
             showToast(
               lang === "my"
-                ? `ကြိုဆိုပါတယ် ${user.displayName}!`
+                ? `ကြိုဆိုပါတယ် ${user.displayName}`
                 : `Welcome, ${user.displayName}`
             );
             if (pendingPostCreation) {
@@ -1494,17 +1895,80 @@ export function YaungNiApp() {
             setCreations((prev) => [item, ...prev]);
             showToast(
               lang === "my"
-                ? "Community တွင် တင်ပြီးပါပြီ!"
-                : "Shared to Community Creations"
+                ? "Community တွင် တင်ပြီးပါပြီ"
+                : "Published to Community"
             );
           }}
         />
       )}
 
+      {/* Creation Detail Preview Modal */}
+      {selectedCreation && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
+          onClick={(e) => e.target === e.currentTarget && setSelectedCreation(null)}
+        >
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] p-6 shadow-2xl border border-[#EEDBC6] space-y-4 animate-view-enter">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FFF1DF] text-brand-link">
+                  {selectedCreation.tag}
+                </span>
+                <h3 className="font-serif text-xl font-semibold text-heading mt-1.5">
+                  {lang === "my" ? selectedCreation.titleMy : selectedCreation.title}
+                </h3>
+                <p className="text-xs text-[#7A5E4B] mt-0.5">
+                  {selectedCreation.creator}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedCreation(null)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {selectedCreation.caption && (
+              <p className="text-sm text-[#5C4435] leading-relaxed">
+                {selectedCreation.caption}
+              </p>
+            )}
+
+            <div className="pt-3 border-t border-[#F2E4D4] flex items-center justify-between">
+              <span className="text-base font-bold text-brand-link tabular">
+                {selectedCreation.price}
+              </span>
+              <button
+                onClick={() => toggleLike(selectedCreation.id)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition btn-tactile ${
+                  likedIds.includes(selectedCreation.id)
+                    ? "bg-[#E65A0B] text-white"
+                    : "bg-[#FFF1DF] text-heading"
+                }`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    likedIds.includes(selectedCreation.id) ? "fill-current" : ""
+                  }`}
+                />
+                <span>
+                  {likedIds.includes(selectedCreation.id) ? "Liked" : "Like"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Consent & Portfolio Preview Modal */}
       {applyPreviewJob && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-[2px] p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] p-6 shadow-2xl border border-[#EEDBC6] space-y-5">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
+          onClick={(e) => e.target === e.currentTarget && setApplyPreviewJob(null)}
+        >
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] p-6 shadow-2xl border border-[#EEDBC6] space-y-5 animate-view-enter">
             <div className="flex items-center gap-3">
               <NiNiAvatar pose="heart" size="sm" alt="NiNi" />
               <div>
@@ -1541,10 +2005,8 @@ export function YaungNiApp() {
                 Cancel
               </button>
               <button
-                onClick={() =>
-                  handleSubmitSimulatedApplication(applyPreviewJob)
-                }
-                className="flex-1 py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm hover:opacity-95 transition"
+                onClick={() => handleSubmitApplication(applyPreviewJob)}
+                className="flex-1 py-2.5 rounded-full bg-action text-white text-xs font-semibold shadow-warm hover:opacity-95 btn-tactile"
               >
                 Confirm & Apply
               </button>

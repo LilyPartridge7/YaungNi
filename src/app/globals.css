@@ -83,15 +83,170 @@ body {
 }
 
 .card-lift {
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease;
 }
 
 @media (hover: hover) {
   .card-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px -12px rgba(18, 57, 85, 0.14);
+    transform: translateY(-3px);
+    box-shadow: 0 18px 34px -14px rgba(18, 57, 85, 0.16);
     border-color: #E3B68D;
+  }
+}
+
+.btn-tactile {
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms ease,
+    opacity 150ms ease,
+    background-color 180ms ease;
+}
+
+.btn-tactile:active {
+  transform: scale(0.97);
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-enter {
+  animation: view-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes water-ripple {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-water-ripple {
+  animation: water-ripple 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sunrise-mesh {
+  background:
+    radial-gradient(60% 50% at 15% 12%, rgba(255, 202, 100, 0.34) 0%, transparent 70%),
+    radial-gradient(55% 45% at 88% 18%, rgba(246, 103, 9, 0.16) 0%, transparent 68%),
+    radial-gradient(60% 50% at 50% 95%, rgba(168, 198, 134, 0.24) 0%, transparent 70%),
+    #FFF8EE;
+}
+
+/* ================= NINI INTERACTIVE EMOTION TRANSITIONS ================= */
+
+@keyframes nini-breath {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.012);
+  }
+}
+
+@keyframes nini-emotion-pop {
+  0% {
+    transform: translate3d(0, 8px, 0) scale(0.92);
+  }
+  45% {
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+  75% {
+    transform: translate3d(0, 2px, 0) scale(0.99);
+  }
+  100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+}
+
+@keyframes nini-burst-float {
+  0% {
+    transform: translate3d(0, 6px, 0) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -34px, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes nini-shine-sweep {
+  0%, 64% {
+    transform: translateX(-140%) skewX(-24deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.75;
+  }
+  92% {
+    transform: translateX(150%) skewX(-24deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(150%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes nini-sparkle-twinkle {
+  0%, 100% {
+    transform: scale(0.45) rotate(0deg);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1.15) rotate(25deg);
+    opacity: 1;
+  }
+}
+
+.nini-3d-stage {
+  perspective: 720px;
+  transform-style: preserve-3d;
+}
+
+.nini-calm-breath {
+  animation: nini-breath 4.6s ease-in-out infinite;
+}
+
+.nini-emotion-pop {
+  animation: nini-emotion-pop 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nini-burst-float {
+  animation: nini-burst-float 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.nini-shine-beam {
+  animation: nini-shine-sweep 4.8s ease-in-out infinite;
+}
+
+.nini-sparkle {
+  animation: nini-sparkle-twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nini-calm-breath,
+  .nini-emotion-pop,
+  .nini-burst-float,
+  .nini-shine-beam,
+  .nini-sparkle,
+  .animate-view-enter,
+  .animate-water-ripple {
+    animation: none;
   }
 }
