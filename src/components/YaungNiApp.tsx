@@ -5,24 +5,28 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
-  Bookmark,
   BookMarked,
   BookOpen,
   Briefcase,
+  CakeSlice,
+  Camera,
   Check,
   ChevronDown,
-  Clock,
+  ChevronRight,
   Compass,
   Heart,
   Home,
+  LayoutGrid,
   LogIn,
   LogOut,
-  Plus,
+  MessageCircle,
+  Palette,
   RotateCcw,
   Search,
-  ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Sprout,
+  Store,
   Users,
 } from "lucide-react";
 import {
@@ -38,6 +42,7 @@ import { getSupabaseClient } from "@/lib/supabase";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { postJson } from "@/lib/postJson";
 import {
+  CommunityComment,
   CommunityCreation,
   JobListing,
   Language,
@@ -57,6 +62,7 @@ import { JobsTab, ScreeningLogEntry } from "./JobsTab";
 import { ExploreTab } from "./ExploreTab";
 import { CommunityTab } from "./CommunityTab";
 import { ProfileSettingsModal } from "./ProfileSettingsModal";
+import { FloatingNiNiAssistant } from "./FloatingNiNiAssistant";
 
 const FlowerGrowthCanvas = dynamic(
   () => import("./FlowerGrowthCanvas").then((m) => m.FlowerGrowthCanvas),
@@ -64,6 +70,20 @@ const FlowerGrowthCanvas = dynamic(
     ssr: false,
     loading: () => (
       <div className="aspect-square w-36 h-36 animate-pulse rounded-3xl bg-[#F2E4D4]" />
+    ),
+  }
+);
+
+const NiNiMascotCanvas = dynamic(
+  () => import("./NiNiMascotCanvas").then((m) => m.NiNiMascotCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <img
+        src="/images/nini/wave.png"
+        alt="NiNi mascot loading"
+        className="w-64 h-64 sm:w-80 sm:h-80 object-contain pointer-events-none"
+      />
     ),
   }
 );
@@ -141,12 +161,7 @@ export function YaungNiApp() {
     "yn:profile",
     DEMO_MA_AYE_PROFILE
   );
-  const [customName, setCustomName] = useState("");
-  const [welcomePose, setWelcomePose] = useState<NiNiPose>("welcome");
-  const [welcomeLine, setWelcomeLine] = useState<{ en: string; my: string }>({
-    en: "Tap me to say hi!",
-    my: "နှုတ်ဆက်ဖို့ ကျွန်မကို နှိပ်ပါ!",
-  });
+  const [welcomePose, setWelcomePose] = useState<NiNiPose>("wave");
 
   const [gardenPreviewStep, setGardenPreviewStep] = useState<number | null>(
     null
@@ -230,7 +245,7 @@ export function YaungNiApp() {
     return () => mq.removeEventListener("change", syncDevice);
   }, []);
 
-  // Hydrate Community localStorage state
+  // Hydrate Community localStorage state (merge latest bilingual fields for seeded posts)
   useEffect(() => {
     try {
       const savedPosts = localStorage.getItem(LS_KEY_SAVED_POSTS);
@@ -240,7 +255,29 @@ export function YaungNiApp() {
       const localCreations = localStorage.getItem(LS_KEY_CREATIONS);
       if (localCreations) {
         const parsed = JSON.parse(localCreations);
-        if (Array.isArray(parsed) && parsed.length > 0) setCreations(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const seedMap = new Map(LATEST_CREATIONS.map((c) => [c.id, c]));
+          const hydrated = parsed.map((item: CommunityCreation) => {
+            const seed = seedMap.get(item.id);
+            if (!seed) return item;
+            return {
+              ...seed,
+              ...item,
+              captionMy: item.captionMy || seed.captionMy,
+              creatorMy: item.creatorMy || seed.creatorMy,
+              priceMy: item.priceMy || seed.priceMy,
+              createdAtMy: item.createdAtMy || seed.createdAtMy,
+              imageUrl: item.imageUrl || seed.imageUrl,
+              comments:
+                item.comments && item.comments.length > 0
+                  ? item.comments
+                  : seed.comments,
+            };
+          });
+          const existingIds = new Set(hydrated.map((h: CommunityCreation) => h.id));
+          const missingSeeds = LATEST_CREATIONS.filter((s) => !existingIds.has(s.id));
+          setCreations([...hydrated, ...missingSeeds]);
+        }
       }
     } catch {
       // Ignore storage read errors
@@ -427,17 +464,47 @@ export function YaungNiApp() {
     showToast(lang === "my" ? "အကောင့်ထွက်ပြီးပါပြီ" : "Signed out");
   };
 
-  const handleFinishOnboarding = async () => {
-    if (customName.trim()) {
-      setProfile((prev) => ({
-        ...prev,
-        name: customName.trim(),
-        nameMy: customName.trim(),
-        isDemoProfile: false,
-      }));
-    }
+  const handleEnterWorkspace = (
+    targetTab: TabId = "home",
+    openCreatePost = false
+  ) => {
     setHasOnboarded(true);
-    setActiveTab("home");
+    setActiveTab(targetTab);
+    if (openCreatePost) {
+      setEditingPost(null);
+      setShowPostCreationModal(true);
+    }
+  };
+
+  const handleAddComment = (postId: string, text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const newComment: CommunityComment = {
+      id: `cm-${Date.now()}`,
+      author: currentAuthorName,
+      authorMy: currentAuthorName,
+      text: clean,
+      textMy: clean,
+      createdAt: "Just now",
+      createdAtMy: "ယခုလေးတင်",
+    };
+    const next = creations.map((post) =>
+      post.id === postId
+        ? { ...post, comments: [...(post.comments ?? []), newComment] }
+        : post
+    );
+    persistCreations(next);
+    showToast(
+      lang === "my" ? "မှတ်ချက်ပေးပြီးပါပြီ" : "Comment posted"
+    );
+  };
+
+  const handleSendCommunityMessage = (creatorName: string) => {
+    showToast(
+      lang === "my"
+        ? `${creatorName} ထံ မက်ဆေ့ချ်ပို့ပြီးပါပြီ`
+        : `Message sent to ${creatorName}`
+    );
   };
 
   const handleAssessmentComplete = (entry: SkillPassportEntry) => {
@@ -625,176 +692,154 @@ export function YaungNiApp() {
     const idx = WELCOME_EMOTIONS.findIndex((e) => e.pose === welcomePose);
     const next = WELCOME_EMOTIONS[(idx + 1) % WELCOME_EMOTIONS.length];
     setWelcomePose(next.pose);
-    setWelcomeLine({ en: next.lineEn, my: next.lineMy });
   };
 
-  // ==================== INTERACTIVE MASCOT WELCOME SCREEN ====================
+  // ==================== WELCOME SCREEN (Mobile PNG Design, Responsive for Laptop) ====================
   if (!hasOnboarded) {
+    const welcomeActions: Array<{
+      id: string;
+      titleEn: string;
+      titleMy: string;
+      descEn: string;
+      descMy: string;
+      onClick: () => void;
+    }> = [
+      {
+        id: "grow",
+        titleEn: "Grow a skill",
+        titleMy: "ကျွမ်းကျင်မှု တည်ဆောက်ရန်",
+        descEn: "Plant a seed and learn at your own pace.",
+        descMy: "မျိုးစေ့ချပြီး မိမိအားလပ်ချိန်အလိုက် လေ့လာပါ။",
+        onClick: () => handleEnterWorkspace("explore"),
+      },
+      {
+        id: "sell",
+        titleEn: "Sell your work",
+        titleMy: "သင့်လက်ရာများ ရောင်းချရန်",
+        descEn: "Open your shop and list a creation.",
+        descMy: "ဆိုင်ဖွင့်ပြီး သင့်လက်မှုလက်ရာများကို တင်ပြရောင်းချပါ။",
+        onClick: () => handleEnterWorkspace("community", true),
+      },
+      {
+        id: "job",
+        titleEn: "Find a job",
+        titleMy: "အလုပ်အကိုင် ရှာဖွေရန်",
+        descEn: "Explore opportunities that fit your skills.",
+        descMy: "သင့်ကျွမ်းကျင်မှုနှင့် ကိုက်ညီသော အခွင့်အလမ်းများကို ရှာဖွေပါ။",
+        onClick: () => handleEnterWorkspace("jobs"),
+      },
+    ];
+
     return (
-      <div className="min-h-dvh sunrise-mesh flex flex-col justify-between">
-        <header className="w-full max-w-6xl mx-auto px-5 sm:px-8 pt-5 pb-2 flex items-center justify-between">
-          <img
-            src="/images/logo.png"
-            alt="YAUNG NI"
-            className="h-10 sm:h-11 w-auto object-contain"
-          />
-          <button
-            onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
-            className="text-xs font-semibold text-heading bg-white/85 backdrop-blur px-3.5 py-1.5 rounded-full border border-[#EEDBC6] hover:bg-white transition btn-tactile"
-          >
-            {lang === "en" ? "မြန်မာ" : "English"}
-          </button>
+      <div className="min-h-dvh bg-[#FFFDF9] flex flex-col justify-between">
+        {/* Top Bar: Centered Logo on Mobile, Balanced Header on Laptop */}
+        <header className="w-full max-w-6xl mx-auto px-5 sm:px-8 pt-6 pb-2 grid grid-cols-3 items-center">
+          <div />
+          <div className="flex justify-center">
+            <img
+              src="/images/logo.png"
+              alt="YAUNG NI"
+              className="h-11 sm:h-12 w-auto object-contain"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
+              className="text-xs font-semibold text-heading bg-white px-3.5 py-1.5 rounded-full border border-[#EEDBC6] hover:bg-[#FFF8EE] transition btn-tactile"
+            >
+              {lang === "en" ? "မြန်မာ" : "English"}
+            </button>
+          </div>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <section className="lg:col-span-6 order-1 lg:order-2 flex flex-col items-center justify-center gap-4">
-            <div
-              key={`${welcomePose}-${welcomeLine.en}`}
-              className="px-4 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-[#EEDBC6] shadow-card text-xs sm:text-sm font-semibold text-heading animate-view-enter"
-            >
-              {lang === "my" ? welcomeLine.my : welcomeLine.en}
-            </div>
-
-            <NiNiAvatar
-              pose={welcomePose}
-              size="xl"
-              alt="NiNi interactive mascot"
-              onClick={handleTapWelcomeMascot}
-            />
-
-            <div className="flex items-center justify-center gap-2 flex-wrap">
-              {WELCOME_EMOTIONS.map((em) => {
-                const active = welcomePose === em.pose;
-                return (
-                  <button
-                    key={em.pose}
-                    type="button"
-                    onClick={() => {
-                      setWelcomePose(em.pose);
-                      setWelcomeLine({ en: em.lineEn, my: em.lineMy });
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition btn-tactile ${
-                      active
-                        ? "bg-[#123955] text-white shadow-sm"
-                        : "bg-white/75 text-[#5C4435] hover:bg-white border border-[#EEDBC6]"
-                    }`}
-                  >
-                    {lang === "my" ? em.labelMy : em.labelEn}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="lg:col-span-6 order-2 lg:order-1 space-y-6 max-w-lg mx-auto lg:mx-0 w-full">
-            <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-white/85 text-brand-link border border-[#EEDBC6]">
-                SDG 5.b · Women Empowerment Platform
-              </span>
-              <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-heading tracking-[-0.025em] leading-[1.1]">
-                {lang === "my"
-                  ? "အချိန်တိုလေးများမှ လက်တွေ့အခွင့်အလမ်းဆီသို့"
-                  : "Small moments. Real skills. New opportunities."}
-              </h1>
-              <p className="text-sm sm:text-base text-[#5C4435]">
-                {lang === "my"
-                  ? "မိသားစုတာဝန်ကြားမှ တစ်နေ့ ၁၅ မိနစ်ဖြင့် စတင်လေ့လာပါ။"
-                  : "Start with Ma Aye's demo profile or enter your own daily rhythm."}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <input
-                value={customName}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setCustomName(val);
-                  if (val.trim()) {
-                    setWelcomePose("heart");
-                    setWelcomeLine({
-                      en: `Nice to meet you, ${val.trim()}!`,
-                      my: `တွေ့ရတာဝမ်းသာပါတယ် ${val.trim()}!`,
-                    });
+        {/* Main Content: Single-Column Mobile PNG Layout -> Clean 2-Column Laptop Layout */}
+        <main className="flex-1 w-full max-w-md lg:max-w-5xl mx-auto px-5 sm:px-8 py-5 lg:py-10 flex items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center">
+            {/* Mascot Sunrise Card */}
+            <section className="lg:col-span-5 flex flex-col items-center">
+              <div
+                onClick={isLowEndDevice ? handleTapWelcomeMascot : undefined}
+                role={isLowEndDevice ? "button" : undefined}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleTapWelcomeMascot();
                   }
                 }}
-                placeholder={
-                  lang === "my"
-                    ? "သင့်အမည် (မထည့်ပါက Ma Aye Demo ဖြင့်စမည်)"
-                    : "Your name (leave blank for Ma Aye Demo)"
-                }
-                className="w-full rounded-2xl bg-white/90 border border-[#E3CCB4] px-4 py-3 text-sm text-heading placeholder:text-[#8A6D5A] focus:outline-none focus:border-[#E65A0B] shadow-sm"
-              />
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold text-heading inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-brand-link" />
-                    {lang === "my" ? "တစ်နေ့တာ အချိန်" : "Daily total"}
-                  </span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[30, 60, 90].map((mins) => (
-                      <button
-                        key={mins}
-                        type="button"
-                        onClick={() =>
-                          setProfile((p) => ({ ...p, dailyTotalMinutes: mins }))
-                        }
-                        className={`py-2 rounded-xl text-xs font-semibold border transition tabular ${
-                          profile.dailyTotalMinutes === mins
-                            ? "bg-[#FFEBD6] border-[#E68A4C] text-heading"
-                            : "bg-white/85 border-[#EEDBC6] text-[#5C4435]"
-                        }`}
-                      >
-                        {mins}m
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-xs font-semibold text-heading block">
-                    {lang === "my" ? "တစ်ကြိမ်အချိန်ပိုင်း" : "Uninterrupted block"}
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {[15, 30].map((block) => (
-                      <button
-                        key={block}
-                        type="button"
-                        onClick={() =>
-                          setProfile((p) => ({
-                            ...p,
-                            uninterruptedBlockMinutes: block,
-                          }))
-                        }
-                        className={`py-2 rounded-xl text-xs font-semibold border transition tabular ${
-                          profile.uninterruptedBlockMinutes === block
-                            ? "bg-[#FFEBD6] border-[#E68A4C] text-heading"
-                            : "bg-white/85 border-[#EEDBC6] text-[#5C4435]"
-                        }`}
-                      >
-                        {block}m
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button
-                onClick={handleFinishOnboarding}
-                className="px-7 py-3.5 rounded-full bg-action text-white font-semibold text-sm shadow-warm hover:opacity-95 btn-tactile inline-flex items-center justify-center gap-2"
+                aria-label="Interactive 3D NiNi mascot — tap to change pose or drag to rotate"
+                className="w-full aspect-[16/11] lg:aspect-[4/4.3] rounded-[28px] bg-gradient-to-b from-[#FFE0B2] via-[#FFE6C2] to-[#FFF2D9] border border-[#F5DEC0] shadow-card flex items-center justify-center p-4 cursor-pointer hover:brightness-[1.01] transition select-none overflow-hidden"
               >
-                <span>
-                  {lang === "my" ? "စတင်စိုက်ပျိုးရန်" : "Start Growing"}
-                </span>
-                <ArrowRight className="w-4 h-4" />
+                {isLowEndDevice ? (
+                  <NiNiAvatar
+                    pose={welcomePose}
+                    size="xl"
+                    alt="NiNi waving welcome mascot"
+                  />
+                ) : (
+                  <NiNiMascotCanvas
+                    pose={welcomePose}
+                    onTap={handleTapWelcomeMascot}
+                    interactive
+                    showHint
+                    className="w-full h-full min-h-[240px]"
+                    ariaLabel="Animated 3D NiNi mascot"
+                  />
+                )}
+              </div>
+            </section>
+
+            {/* Welcome Copy + Primary CTA + 3 Action Cards */}
+            <section className="lg:col-span-7 space-y-5">
+              <div className="text-center lg:text-left space-y-2.5 px-1 lg:px-0">
+                <h1 className="font-serif text-[28px] sm:text-4xl lg:text-[42px] font-semibold text-heading tracking-[-0.02em] leading-[1.15]">
+                  {lang === "my"
+                    ? "ရောင်နီမှ ကြိုဆိုပါတယ်"
+                    : "Welcome to Yaung Ni"}
+                </h1>
+                <p className="text-sm sm:text-base text-[#6B5446] leading-relaxed max-w-md mx-auto lg:mx-0">
+                  {lang === "my"
+                    ? "အမျိုးသမီးများအတွက် လက်မှုလက်ရာများရှာဖွေရန်၊ ကျွမ်းကျင်မှုတည်ဆောက်ရန်နှင့် အလုပ်အကိုင်ရှာဖွေရန် နေရာကောင်း။"
+                    : "A place for women to discover handmade goods, build skills and find work."}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleEnterWorkspace("home")}
+                className="w-full py-4 px-6 rounded-2xl bg-action text-white font-semibold text-sm sm:text-base shadow-warm hover:opacity-95 btn-tactile transition"
+              >
+                {lang === "my"
+                  ? "လက်ရာဈေးတန်း ကြည့်ရှုရန်"
+                  : "Browse the marketplace"}
               </button>
-            </div>
-          </section>
+
+              <div className="space-y-3 pt-0.5">
+                {welcomeActions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.onClick}
+                    className="w-full text-left rounded-2xl bg-white border border-[#EFE2D2] hover:border-[#E2B58C] hover:bg-[#FFFBF5] px-5 py-4 shadow-[0_2px_10px_rgba(18,57,85,0.04)] flex items-center justify-between gap-4 transition card-lift btn-tactile"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-sm sm:text-[15px] font-bold text-heading">
+                        {lang === "my" ? item.titleMy : item.titleEn}
+                      </p>
+                      <p className="text-xs sm:text-[13px] text-[#6B5446] leading-snug">
+                        {lang === "my" ? item.descMy : item.descEn}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#C84B0E] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
         </main>
 
-        <footer className="w-full max-w-6xl mx-auto px-5 sm:px-8 pb-5 text-xs text-[#7A5E4B] flex items-center justify-between">
+        <footer className="w-full max-w-6xl mx-auto px-5 sm:px-8 pb-5 text-[11px] text-[#8A6D5A] flex items-center justify-between">
           <span>Learn · Prove · Screen · Earn</span>
           <span>YAUNG NI (ရောင်နီ)</span>
         </footer>
@@ -873,20 +918,24 @@ export function YaungNiApp() {
 
             <button
               type="button"
-              onClick={resetDemo}
-              title="Reset demo state"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#5C4435] text-xs font-medium transition btn-tactile"
+              onClick={() => {
+                setActiveTab("community");
+              }}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFEBD6] hover:bg-[#FFE0C2] text-[#B84309] text-xs font-semibold transition btn-tactile"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Reset demo</span>
+              <Store className="w-3.5 h-3.5" />
+              <span>{lang === "my" ? "ကျွန်မဆိုင်" : "My Shop"}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
-              className="px-3 py-1.5 rounded-full bg-[#FFEBD6] hover:bg-[#FFE0C2] text-[#B84309] text-xs font-semibold transition btn-tactile"
+              onClick={() => setActiveTab("community")}
+              aria-label="Messages"
+              title={lang === "my" ? "မက်ဆေ့ချ်များ" : "Messages"}
+              className="hidden sm:flex w-9 h-9 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#123955] items-center justify-center relative transition"
             >
-              {lang === "en" ? "မြန်မာ" : "EN"}
+              <MessageCircle className="w-4 h-4" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#E65A0B]" />
             </button>
 
             <button
@@ -902,6 +951,24 @@ export function YaungNiApp() {
                   {savedPostIds.length}
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === "en" ? "my" : "en"))}
+              className="px-3 py-1.5 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#B84309] text-xs font-semibold transition btn-tactile"
+            >
+              {lang === "en" ? "မြန်မာ" : "EN"}
+            </button>
+
+            <button
+              type="button"
+              onClick={resetDemo}
+              title="Reset demo state"
+              className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-[#EFE2D2] hover:bg-[#FFF8EE] text-[#5C4435] text-xs font-medium transition btn-tactile"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
             </button>
 
             {/* User Avatar Initials Pill (MA ▾) -> Linked Profile & Settings */}
@@ -969,23 +1036,23 @@ export function YaungNiApp() {
                   </h1>
                   <p className="text-sm text-[#5C4435] leading-relaxed">
                     {lang === "my"
-                      ? "တစ်နေ့ ၁၅ မိနစ်စာ လက်တွေ့ Skill များလေ့လာပါ၊ Skill Passport တည်ဆောက်ပြီး စိစစ်ထားသော အွန်လိုင်းအလုပ်များ လျှောက်ထားပါ။"
-                      : "Build real remote SME skills in calm 15-minute blocks, prove them with your Skill Passport, and apply to risk-screened micro-jobs."}
+                      ? "ပြည်တွင်းအမျိုးသမီးများ၏ လက်မှုလက်ရာများကို ရှာဖွေပါ၊ ကိုယ်ပိုင်ကျွမ်းကျင်မှုများ တည်ဆောက်ပြီး အလုပ်အကိုင်အခွင့်အလမ်းများ ရယူပါ။"
+                      : "Discover handmade goods from local women and grow a skill of your own."}
                   </p>
                   <div className="pt-1 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setActiveTab("explore")}
+                      onClick={() => setActiveTab("community")}
                       className="px-6 py-3 rounded-2xl bg-action text-white text-xs sm:text-sm font-semibold shadow-warm hover:opacity-95 btn-tactile"
                     >
-                      {lang === "my" ? "သင်တန်းများကြည့်ရန်" : "Explore skill courses"}
+                      {lang === "my" ? "လက်ရာဈေးတန်းကြည့်ရန်" : "Explore marketplace"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("jobs")}
+                      onClick={() => setActiveTab("explore")}
                       className="px-5 py-3 rounded-2xl bg-white/90 text-heading text-xs sm:text-sm font-semibold border border-[#EEDBC6] hover:bg-white btn-tactile"
                     >
-                      {lang === "my" ? "အလုပ်ရှာရန်" : "Browse screened jobs"}
+                      {lang === "my" ? "သင်တန်းများကြည့်ရန်" : "Explore skill courses"}
                     </button>
                   </div>
                 </div>
@@ -996,6 +1063,134 @@ export function YaungNiApp() {
                     size="lg"
                     alt="NiNi greeting"
                   />
+                </div>
+              </section>
+
+              {/* Browse Categories Strip (Exact 01-Home.png) */}
+              <section className="space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-serif text-2xl font-semibold text-heading">
+                    {lang === "my" ? "ကဏ္ဍအလိုက် ရှာဖွေရန်" : "Browse categories"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("community")}
+                    className="text-xs font-semibold text-[#C84B0E] inline-flex items-center gap-1 hover:underline"
+                  >
+                    <span>{lang === "my" ? "အားလုံးကြည့်ရန်" : "View all"}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                  {[
+                    { id: "all", en: "All", my: "အားလုံး", icon: LayoutGrid, primary: true },
+                    { id: "Baking", en: "Baking", my: "မုန့်ဖုတ်", icon: CakeSlice },
+                    { id: "Crafts", en: "Crafts", my: "လက်မှု", icon: ShoppingBag },
+                    { id: "Plants", en: "Plants", my: "အပင်", icon: Sprout },
+                    { id: "Photo", en: "Photo", my: "ဓာတ်ပုံ", icon: Camera },
+                    { id: "Art", en: "Art", my: "အနုပညာ", icon: Palette },
+                  ].map((cat) => {
+                    const CatIcon = cat.icon;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setActiveTab("community")}
+                        className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold border transition btn-tactile ${
+                          cat.primary
+                            ? "bg-action text-white border-transparent shadow-warm"
+                            : "bg-white border-[#EFE2D2] text-heading hover:bg-[#FFF8EE]"
+                        }`}
+                      >
+                        <CatIcon
+                          className={`w-3.5 h-3.5 ${
+                            cat.primary ? "text-white" : "text-[#C84B0E]"
+                          }`}
+                        />
+                        <span>{lang === "my" ? cat.my : cat.en}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Latest Creations Photo Grid (Exact 01-Home.png) */}
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-serif text-2xl font-semibold text-heading">
+                    {lang === "my" ? "လတ်တလော လက်မှုလက်ရာများ" : "Latest creations"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("community")}
+                    className="text-xs font-semibold text-[#C84B0E] inline-flex items-center gap-1 hover:underline"
+                  >
+                    <span>{lang === "my" ? "အားလုံးကြည့်ရန်" : "View all"}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {creations.slice(0, 3).map((item) => {
+                    const saved = savedPostIds.includes(item.id);
+                    return (
+                      <article
+                        key={item.id}
+                        onClick={() => setActiveTab("community")}
+                        className="cursor-pointer rounded-3xl bg-white border border-[#EFE2D2] shadow-card overflow-hidden card-lift flex flex-col justify-between p-2.5"
+                      >
+                        <div className="aspect-[4/3] rounded-2xl bg-gradient-to-br from-[#FFF3D4] via-[#FFE6CC] to-[#FDEBD8] overflow-hidden relative flex items-center justify-center">
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={lang === "my" ? item.titleMy : item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-3xl">{item.emoji}</span>
+                          )}
+                          <button
+                            type="button"
+                            aria-label="Save creation"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleSavePost(item.id);
+                            }}
+                            className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition ${
+                              saved
+                                ? "bg-[#E65A0B] text-white"
+                                : "bg-white/95 text-[#5C4435] hover:text-[#E65A0B]"
+                            }`}
+                          >
+                            <Heart
+                              className={`w-3.5 h-3.5 ${
+                                saved ? "fill-current" : ""
+                              }`}
+                            />
+                          </button>
+                        </div>
+                        <div className="px-2 pt-3 pb-1.5 space-y-1">
+                          <h3 className="text-sm font-bold text-heading truncate">
+                            {lang === "my" ? item.titleMy : item.title}
+                          </h3>
+                          <p className="text-xs text-[#6B5446] truncate">
+                            {lang === "my"
+                              ? item.creatorMy || item.creator
+                              : item.creator}
+                          </p>
+                          <div className="flex items-center justify-between pt-1.5">
+                            <span className="text-xs font-bold text-[#C84B0E] tabular">
+                              {lang === "my"
+                                ? item.priceMy || item.price
+                                : item.price}
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#C84B0E]" />
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -1119,73 +1314,6 @@ export function YaungNiApp() {
                       professional safeguarding review.
                     </p>
                   </div>
-                </div>
-              </section>
-
-              {/* Latest Community Creations Preview (01_Home.png) */}
-              <section className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-serif text-2xl font-semibold text-heading">
-                    {lang === "my" ? "Community လတ်တလောပို့စ်များ" : "Latest from Community"}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("community")}
-                    className="text-xs font-semibold text-brand-link inline-flex items-center gap-1 hover:underline"
-                  >
-                    <span>{lang === "my" ? "အားလုံးကြည့်ရန်" : "View all"}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {creations.slice(0, 3).map((item) => {
-                    const saved = savedPostIds.includes(item.id);
-                    return (
-                      <article
-                        key={item.id}
-                        onClick={() => setActiveTab("community")}
-                        className="cursor-pointer rounded-3xl bg-white border border-[#EFE2D2] shadow-card overflow-hidden card-lift flex flex-col justify-between"
-                      >
-                        <div className="h-28 bg-gradient-to-br from-[#FFF3D4] via-[#FFE6CC] to-[#FDEBD8] flex items-center justify-center relative">
-                          <span className="text-3xl">{item.emoji}</span>
-                          <button
-                            type="button"
-                            aria-label="Save post"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleSavePost(item.id);
-                            }}
-                            className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition ${
-                              saved
-                                ? "bg-[#E65A0B] text-white"
-                                : "bg-white/95 text-[#7A5E4B]"
-                            }`}
-                          >
-                            <Bookmark
-                              className={`w-3.5 h-3.5 ${
-                                saved ? "fill-current" : ""
-                              }`}
-                            />
-                          </button>
-                        </div>
-                        <div className="p-4 space-y-1">
-                          <h3 className="font-serif text-base font-semibold text-heading truncate">
-                            {lang === "my" ? item.titleMy : item.title}
-                          </h3>
-                          <p className="text-xs text-[#6B5446] truncate">
-                            {item.creator}
-                          </p>
-                          <div className="flex items-center justify-between pt-2">
-                            <span className="text-xs font-bold text-[#C84B0E] tabular">
-                              {item.price}
-                            </span>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#C84B0E]" />
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
                 </div>
               </section>
             </div>
@@ -1601,6 +1729,8 @@ export function YaungNiApp() {
             onDeletePost={handleDeletePost}
             onToggleReaction={handleToggleReaction}
             onToggleSavePost={handleToggleSavePost}
+            onAddComment={handleAddComment}
+            onSendMessage={handleSendCommunityMessage}
             onOpenProfileSettings={(section = "settings") =>
               setProfileModalSection(section)
             }
@@ -1755,6 +1885,18 @@ export function YaungNiApp() {
           onToggleSavePost={handleToggleSavePost}
         />
       )}
+
+      {/* FLOATING NINI AI ASSISTANT (Skill/Job Match, Q&A Skill Passport, Lesson Plan) */}
+      <FloatingNiNiAssistant
+        lang={lang}
+        demoMode={demoMode}
+        completedSkills={completedSkills}
+        jobs={jobs}
+        onSavePassportEntry={handleAssessmentComplete}
+        onOpenJobs={() => setActiveTab("jobs")}
+        onOpenTaskBySkill={handleOpenTaskBySkill}
+        onOpenPassport={() => setProfileModalSection("passport")}
+      />
     </div>
   );
 }

@@ -142,17 +142,33 @@ export interface SubmittedApplication {
 
 export type ReactionType = "heart" | "bloom" | "spark";
 
+export interface CommunityComment {
+  id: string;
+  author: string;
+  authorMy?: string;
+  text: string;
+  textMy?: string;
+  createdAt: string;
+  createdAtMy?: string;
+}
+
 export interface CommunityCreation {
   id: string;
   userId?: string;
   title: string;
   titleMy: string;
   creator: string;
+  creatorMy?: string;
   price: string;
+  priceMy?: string;
   tag: string;
   caption?: string;
+  captionMy?: string;
+  imageUrl?: string;
   emoji: string;
   createdAt?: string;
+  createdAtMy?: string;
   reactions?: Record<ReactionType, number>;
+  comments?: CommunityComment[];
   isFromSupabase?: boolean;
 }

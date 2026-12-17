@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Award,
   CakeSlice,
   Camera,
   HeartHandshake,
+  ImagePlus,
   Palette,
   Scissors,
   ShoppingBag,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -27,14 +29,46 @@ interface PostCreationModalProps {
 }
 
 const CATEGORIES = [
-  { id: "Skill Win", icon: Award, emoji: "🌸" },
-  { id: "Online Shop", icon: ShoppingBag, emoji: "🛍️" },
-  { id: "Baking", icon: CakeSlice, emoji: "🧁" },
-  { id: "Crafts", icon: Scissors, emoji: "🧶" },
-  { id: "Advice", icon: HeartHandshake, emoji: "💛" },
-  { id: "Photo", icon: Camera, emoji: "📷" },
-  { id: "Art", icon: Palette, emoji: "🎨" },
+  { id: "Skill Win", my: "အောင်မြင်မှု", icon: Award, emoji: "🌸" },
+  { id: "Online Shop", my: "အွန်လိုင်းဆိုင်", icon: ShoppingBag, emoji: "🛍️" },
+  { id: "Baking", my: "မုန့်ဖုတ်", icon: CakeSlice, emoji: "🧁" },
+  { id: "Crafts", my: "လက်မှု", icon: Scissors, emoji: "🧶" },
+  { id: "Advice", my: "အကြံဉာဏ်", icon: HeartHandshake, emoji: "💛" },
+  { id: "Photo", my: "ဓာတ်ပုံ", icon: Camera, emoji: "📷" },
+  { id: "Art", my: "အနုပညာ", icon: Palette, emoji: "🎨" },
 ];
+
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        const maxDim = 900;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export function PostCreationModal({
   lang,
@@ -47,14 +81,50 @@ export function PostCreationModal({
 }: PostCreationModalProps) {
   useDialogA11y(onClose);
   const isEdit = Boolean(editingPost);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [title, setTitle] = useState(editingPost?.title ?? "");
   const [tag, setTag] = useState(editingPost?.tag ?? "Skill Win");
   const [price, setPrice] = useState(editingPost?.price ?? "");
   const [caption, setCaption] = useState(editingPost?.caption ?? "");
+  const [imageUrl, setImageUrl] = useState<string | undefined>(
+    editingPost?.imageUrl
+  );
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selectedCat = CATEGORIES.find((c) => c.id === tag) ?? CATEGORIES[0];
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError(
+        lang === "my"
+          ? "ဓာတ်ပုံဖိုင် (JPG/PNG/WebP) သာ ရွေးချယ်ပါ။"
+          : "Please choose an image file (JPG, PNG, or WebP)."
+      );
+      return;
+    }
+    setError(null);
+    setUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFile(file);
+      setImageUrl(compressed);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === "my"
+          ? "ဓာတ်ပုံထည့်၍ မရပါ။"
+          : "Could not load photo."
+      );
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,12 +147,20 @@ export function PostCreationModal({
       title: title.trim(),
       titleMy: title.trim(),
       creator: authorName,
+      creatorMy: authorName,
       price: price.trim() || (tag === "Skill Win" ? "Skill Win" : "Community"),
+      priceMy:
+        price.trim() ||
+        (tag === "Skill Win" ? "Skill အောင်မြင်မှု" : "အသိုင်းအဝိုင်း"),
       tag,
       caption: caption.trim(),
+      captionMy: caption.trim(),
+      imageUrl,
       emoji: selectedCat.emoji,
       createdAt: editingPost?.createdAt ?? "Just now",
+      createdAtMy: editingPost?.createdAtMy ?? "ယခုလေးတင်",
       reactions: editingPost?.reactions ?? { heart: 1, bloom: 0, spark: 0 },
+      comments: editingPost?.comments ?? [],
       isFromSupabase: editingPost?.isFromSupabase ?? false,
     };
 
@@ -138,7 +216,7 @@ export function PostCreationModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="post-creation-title"
-        className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] p-6 space-y-5 animate-view-enter"
       >
         <div className="flex items-center justify-between">
           <div>
@@ -185,10 +263,77 @@ export function PostCreationModal({
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  <span>{cat.id}</span>
+                  <span>{lang === "my" ? cat.my : cat.id}</span>
                 </button>
               );
             })}
+          </div>
+
+          {/* Photo Upload Section */}
+          <div className="space-y-1.5">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              className="hidden"
+              id="community-post-photo-input"
+            />
+
+            {imageUrl ? (
+              <div className="relative rounded-2xl overflow-hidden border border-[#E3CCB4] bg-[#FFF8EE]">
+                <img
+                  src={imageUrl}
+                  alt={lang === "my" ? "ပို့စ်ဓာတ်ပုံ နမူနာ" : "Post photo preview"}
+                  className="w-full h-44 object-cover"
+                />
+                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-full bg-white/95 text-heading text-[11px] font-semibold shadow-sm hover:bg-white transition inline-flex items-center gap-1"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-[#C84B0E]" />
+                    <span>{lang === "my" ? "ပြောင်းရန်" : "Change"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl(undefined)}
+                    aria-label={lang === "my" ? "ဓာတ်ပုံဖယ်ရှားရန်" : "Remove photo"}
+                    className="w-7 h-7 rounded-full bg-red-600/95 text-white flex items-center justify-center shadow-sm hover:bg-red-700 transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingPhoto}
+                className="w-full rounded-2xl border-2 border-dashed border-[#E3CCB4] hover:border-[#E65A0B] bg-[#FFF9F1] hover:bg-[#FFF4E6] px-4 py-4 flex items-center justify-center gap-3 transition text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white border border-[#EFE2D2] flex items-center justify-center text-[#C84B0E] shrink-0">
+                  <ImagePlus className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-heading">
+                    {uploadingPhoto
+                      ? lang === "my"
+                        ? "ဓာတ်ပုံတင်နေပါသည်..."
+                        : "Loading photo..."
+                      : lang === "my"
+                      ? "ဓာတ်ပုံထည့်ရန် (ရွေးချယ်နိုင်)"
+                      : "Add a photo (optional)"}
+                  </p>
+                  <p className="text-[11px] text-[#7A5E4B]">
+                    {lang === "my"
+                      ? "သင့်လက်ရာ သို့မဟုတ် အောင်မြင်မှု ဓာတ်ပုံကို ရွေးချယ်ပါ"
+                      : "Upload a photo of your handmade item or skill win"}
+                  </p>
+                </div>
+              </button>
+            )}
           </div>
 
           <input
@@ -234,7 +379,7 @@ export function PostCreationModal({
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploadingPhoto}
             className="w-full py-3 rounded-full bg-action text-white text-sm font-semibold shadow-warm btn-tactile flex items-center justify-center gap-1.5 disabled:opacity-60"
           >
             <Sparkles className="w-4 h-4" />

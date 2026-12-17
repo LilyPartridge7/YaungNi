@@ -2,20 +2,24 @@
 
 import React, { useState } from "react";
 import {
+  Award,
   Bookmark,
   BookMarked,
   Briefcase,
   Check,
+  CheckCircle2,
   Clock,
   PauseCircle,
   Pencil,
   PlayCircle,
   Settings,
   Share2,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
-import { SKILL_LABELS } from "@/lib/catalog";
+import { FLAGSHIP_SKILL_IDS, SKILL_LABELS } from "@/lib/catalog";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import {
   CommunityCreation,
@@ -305,86 +309,201 @@ export function ProfileSettingsModal({
           )}
 
           {/* 2. SKILL PASSPORT */}
-          {section === "passport" && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-serif text-lg font-semibold text-heading">
-                    Evidence-Based Skill Passport
-                  </h3>
-                  <p className="text-xs text-[#7A5E4B]">
-                    AI-assessed practice evidence (not an accredited certificate)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onCopyPassportLink}
-                  className="text-xs font-semibold px-3.5 py-2 rounded-full bg-white border border-[#EEDBC6] text-heading hover:bg-[#FFF8EE] inline-flex items-center gap-1.5 btn-tactile"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-brand-link" />
-                  <span>{lang === "my" ? "မျှဝေရန်" : "Share Link"}</span>
-                </button>
-              </div>
+          {section === "passport" && (() => {
+            const avgScore =
+              passport.length > 0
+                ? Math.round(
+                    passport.reduce((sum, e) => sum + e.score, 0) /
+                      passport.length
+                  )
+                : 0;
+            const holderName =
+              authUser?.displayName ||
+              (lang === "my" ? profile.nameMy : profile.name);
+            const holderBio = lang === "my" ? profile.bioMy : profile.bio;
+            const verifiedSkillIds = new Set(passport.map((e) => e.skillId));
 
-              <div className="space-y-3">
-                {passport.map((entry) => (
-                  <article
-                    key={entry.id}
-                    className="rounded-2xl bg-white p-4 border border-[#EEDBC6] space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-serif text-base font-semibold text-heading">
-                          {lang === "my" ? entry.taskTitleMy : entry.taskTitle}
-                        </h4>
-                        <p className="text-xs text-[#5C4435]">
-                          {SKILL_LABELS[entry.skillId][lang]} · {entry.assessedAt}
-                        </p>
-                        <span
-                          className={`inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${
-                            entry.source === "gemini"
-                              ? "bg-sky-50 text-sky-900 border-sky-200"
-                              : "bg-amber-50 text-amber-900 border-amber-200"
-                          }`}
-                        >
-                          {entry.source === "gemini"
-                            ? "AI-assessed practice evidence"
-                            : "Practice estimate (rule-based)"}
+            return (
+              <div className="space-y-5">
+                {/* Passport Identity & Summary Card */}
+                <div className="rounded-3xl bg-gradient-to-br from-[#FFF4DE] via-[#FFECD2] to-[#FDE4C8] border border-[#EBCBA6] p-5 space-y-4 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/90 text-[#B84309] border border-[#F0D6BC]">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === "my"
+                            ? "လက်တွေ့အထောက်အထားအခြေပြု Skill Passport"
+                            : "Evidence-Based Skill Passport"}
                         </span>
                       </div>
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-highlight text-heading tabular shrink-0">
-                        {entry.score}/100
-                      </span>
+                      <h3 className="font-serif text-xl font-semibold text-heading">
+                        {holderName}
+                      </h3>
+                      <p className="text-xs text-[#5C4435]">{holderBio}</p>
                     </div>
-                    <blockquote className="text-xs text-heading italic pl-3 border-l-2 border-[#E2A878]">
-                      &ldquo;{entry.submittedSample}&rdquo;
-                    </blockquote>
-                    {entry.rubric?.length > 0 && (
-                      <div className="space-y-1.5 pt-1 border-t border-[#F2E4D4]">
-                        {entry.rubric.map((r, idx) => (
-                          <div key={idx} className="text-xs space-y-0.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[#5C4435]">
-                                {lang === "my" ? r.criterionMy : r.criterion}
-                              </span>
-                              <span className="font-semibold text-heading tabular shrink-0">
-                                {r.score}/{r.max}
-                              </span>
-                            </div>
-                            {r.reason && (
-                              <p className="text-xs text-[#5C4435] leading-snug">
-                                {r.reason}
-                              </p>
+                    <button
+                      type="button"
+                      onClick={onCopyPassportLink}
+                      className="text-xs font-semibold px-3.5 py-2 rounded-full bg-white border border-[#EEDBC6] text-heading hover:bg-[#FFF8EE] inline-flex items-center gap-1.5 btn-tactile shrink-0"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-brand-link" />
+                      <span>
+                        {lang === "my" ? "Passport မျှဝေရန်" : "Share Passport"}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Key Passport Stats */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="rounded-2xl bg-white/90 border border-[#F0D6BC] px-3 py-2.5">
+                      <p className="text-[11px] text-[#7A5E4B]">
+                        {lang === "my" ? "အတည်ပြု Skill" : "Verified Skills"}
+                      </p>
+                      <p className="text-base font-bold text-heading tabular mt-0.5">
+                        {passport.length}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-white/90 border border-[#F0D6BC] px-3 py-2.5">
+                      <p className="text-[11px] text-[#7A5E4B]">
+                        {lang === "my" ? "ပျမ်းမျှအမှတ်" : "Avg. Score"}
+                      </p>
+                      <p className="text-base font-bold text-[#C84B0E] tabular mt-0.5">
+                        {avgScore > 0 ? `${avgScore}/100` : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-white/90 border border-[#F0D6BC] px-3 py-2.5">
+                      <p className="text-[11px] text-[#7A5E4B]">
+                        {lang === "my" ? "အလုပ်လုပ်နိုင်ချိန်" : "Availability"}
+                      </p>
+                      <p className="text-xs font-bold text-heading mt-1 truncate">
+                        {lang === "my"
+                          ? `အိမ်မှ · ${profile.dailyTotalMinutes}မိနစ်/ရက်`
+                          : `Remote · ${profile.dailyTotalMinutes}m/day`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Flagship Skill Badges & Readiness */}
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[11px] font-semibold text-[#5C4435] flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 text-[#C84B0E]" />
+                      <span>
+                        {lang === "my"
+                          ? "အဓိက SME ကျွမ်းကျင်မှု အခြေအနေ"
+                          : "Core SME Skill Coverage"}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FLAGSHIP_SKILL_IDS.map((skillId) => {
+                        const done = verifiedSkillIds.has(skillId);
+                        return (
+                          <span
+                            key={skillId}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                              done
+                                ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+                                : "bg-white/70 text-[#7A5E4B] border-[#EEDBC6]"
+                            }`}
+                          >
+                            {done && (
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             )}
-                          </div>
-                        ))}
+                            <span>{SKILL_LABELS[skillId][lang]}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Holistic Portfolio Activity Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EBCBA6]/70 text-[11px] text-[#5C4435]">
+                    <span className="inline-flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-[#C84B0E]" />
+                      {lang === "my"
+                        ? `လက်ရာပို့စ် ${myPosts.length} ခု · လျှောက်လွှာ ${applications.length} ခု`
+                        : `${myPosts.length} community showcase posts · ${applications.length} job applications`}
+                    </span>
+                    <span className="text-[#7A5E4B]">
+                      {lang === "my"
+                        ? "AI စစ်ဆေးထားသော လက်တွေ့နမူနာ (တရားဝင်လက်မှတ်မဟုတ်)"
+                        : "AI-assessed practice evidence (not an accredited certificate)"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Verified Work Samples Section */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#7A5E4B]">
+                    {lang === "my"
+                      ? `စစ်ဆေးပြီး လက်တွေ့နမူနာများ (${passport.length})`
+                      : `Verified Practice Work Samples (${passport.length})`}
+                  </h4>
+
+                  {passport.map((entry) => (
+                    <article
+                      key={entry.id}
+                      className="rounded-2xl bg-white p-4 border border-[#EEDBC6] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 className="font-serif text-base font-semibold text-heading">
+                            {lang === "my" ? entry.taskTitleMy : entry.taskTitle}
+                          </h4>
+                          <p className="text-xs text-[#5C4435]">
+                            {SKILL_LABELS[entry.skillId][lang]} ·{" "}
+                            {entry.assessedAt}
+                          </p>
+                          <span
+                            className={`inline-block mt-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                              entry.source === "gemini"
+                                ? "bg-sky-50 text-sky-900 border-sky-200"
+                                : "bg-amber-50 text-amber-900 border-amber-200"
+                            }`}
+                          >
+                            {entry.source === "gemini"
+                              ? lang === "my"
+                                ? "AI စစ်ဆေးထားသော လက်တွေ့အထောက်အထား"
+                                : "AI-assessed practice evidence"
+                              : lang === "my"
+                              ? "လေ့ကျင့်မှု ခန့်မှန်းအမှတ် (Rule-based)"
+                              : "Practice estimate (rule-based)"}
+                          </span>
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-highlight text-heading tabular shrink-0">
+                          {entry.score}/100
+                        </span>
                       </div>
-                    )}
-                  </article>
-                ))}
+                      <blockquote className="text-xs text-heading italic pl-3 border-l-2 border-[#E2A878]">
+                        &ldquo;{entry.submittedSample}&rdquo;
+                      </blockquote>
+                      {entry.rubric?.length > 0 && (
+                        <div className="space-y-1.5 pt-1 border-t border-[#F2E4D4]">
+                          {entry.rubric.map((r, idx) => (
+                            <div key={idx} className="text-xs space-y-0.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[#5C4435]">
+                                  {lang === "my" ? r.criterionMy : r.criterion}
+                                </span>
+                                <span className="font-semibold text-heading tabular shrink-0">
+                                  {r.score}/{r.max}
+                                </span>
+                              </div>
+                              {r.reason && (
+                                <p className="text-xs text-[#5C4435] leading-snug">
+                                  {r.reason}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* 3. MY COMMUNITY POSTS */}
           {section === "posts" && (
@@ -401,18 +520,29 @@ export function ProfileSettingsModal({
                     key={post.id}
                     className="rounded-2xl bg-white p-4 border border-[#EEDBC6] flex items-start justify-between gap-3"
                   >
-                    <div className="min-w-0 space-y-1">
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF1DF] text-brand-link">
-                        {post.tag}
-                      </span>
-                      <h4 className="font-serif text-base font-semibold text-heading truncate">
-                        {lang === "my" ? post.titleMy : post.title}
-                      </h4>
-                      {post.caption && (
-                        <p className="text-xs text-[#5C4435] line-clamp-2">
-                          {post.caption}
-                        </p>
+                    <div className="flex items-start gap-3 min-w-0">
+                      {post.imageUrl && (
+                        <img
+                          src={post.imageUrl}
+                          alt={lang === "my" ? post.titleMy : post.title}
+                          className="w-14 h-14 rounded-xl object-cover border border-[#EEDBC6] shrink-0"
+                        />
                       )}
+                      <div className="min-w-0 space-y-1">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF1DF] text-brand-link">
+                          {post.tag}
+                        </span>
+                        <h4 className="font-serif text-base font-semibold text-heading truncate">
+                          {lang === "my" ? post.titleMy : post.title}
+                        </h4>
+                        {(post.captionMy || post.caption) && (
+                          <p className="text-xs text-[#5C4435] line-clamp-2">
+                            {lang === "my"
+                              ? post.captionMy || post.caption
+                              : post.caption}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -456,18 +586,32 @@ export function ProfileSettingsModal({
                     key={post.id}
                     className="rounded-2xl bg-white p-4 border border-[#EEDBC6] flex items-start justify-between gap-3"
                   >
-                    <div className="min-w-0 space-y-1">
-                      <span className="text-[11px] font-semibold text-[#7A5E4B]">
-                        {post.creator} · {post.tag}
-                      </span>
-                      <h4 className="font-serif text-base font-semibold text-heading truncate">
-                        {lang === "my" ? post.titleMy : post.title}
-                      </h4>
-                      {post.caption && (
-                        <p className="text-xs text-[#5C4435] line-clamp-2">
-                          {post.caption}
-                        </p>
+                    <div className="flex items-start gap-3 min-w-0">
+                      {post.imageUrl && (
+                        <img
+                          src={post.imageUrl}
+                          alt={lang === "my" ? post.titleMy : post.title}
+                          className="w-14 h-14 rounded-xl object-cover border border-[#EEDBC6] shrink-0"
+                        />
                       )}
+                      <div className="min-w-0 space-y-1">
+                        <span className="text-[11px] font-semibold text-[#7A5E4B]">
+                          {lang === "my"
+                            ? post.creatorMy || post.creator
+                            : post.creator}{" "}
+                          · {post.tag}
+                        </span>
+                        <h4 className="font-serif text-base font-semibold text-heading truncate">
+                          {lang === "my" ? post.titleMy : post.title}
+                        </h4>
+                        {(post.captionMy || post.caption) && (
+                          <p className="text-xs text-[#5C4435] line-clamp-2">
+                            {lang === "my"
+                              ? post.captionMy || post.caption
+                              : post.caption}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <button
                       type="button"
