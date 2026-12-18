@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
   Send,
@@ -18,6 +19,7 @@ interface PracticeLabModalProps {
   task: MicroTask;
   lang: Language;
   demoMode: boolean;
+  inline?: boolean;
   onClose: () => void;
   onAssessmentComplete: (entry: SkillPassportEntry) => void;
 }
@@ -26,10 +28,11 @@ export function PracticeLabModal({
   task,
   lang,
   demoMode,
+  inline = false,
   onClose,
   onAssessmentComplete,
 }: PracticeLabModalProps) {
-  useDialogA11y(onClose);
+  useDialogA11y(onClose, !inline);
   const [labMode, setLabMode] = useState<"guided" | "assessment">("guided");
   const [question, setQuestion] = useState("");
   const [mentorLoading, setMentorLoading] = useState(false);
@@ -108,19 +111,30 @@ export function PracticeLabModal({
     }
   };
 
-  return (
+  const cardContent = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      role={inline ? "region" : "dialog"}
+      aria-modal={inline ? undefined : "true"}
+      aria-labelledby="practice-lab-title"
+      className={
+        inline
+          ? "w-full rounded-3xl bg-[#FFFDF9] shadow-card border border-[#EEDBC6] animate-view-enter overflow-hidden"
+          : "w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter"
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="practice-lab-title"
-        className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF9] shadow-2xl border border-[#EEDBC6] animate-view-enter"
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#FFFDF9]/95 backdrop-blur border-b border-[#F2E4D4]">
-          <div className="min-w-0 pr-3">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-6 py-4 bg-[#FFFDF9]/95 backdrop-blur border-b border-[#F2E4D4]">
+        <div className="flex items-center gap-3 min-w-0">
+          {inline && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={lang === "my" ? "သင်ခန်းစာစာရင်းသို့ ပြန်သွားရန်" : "Back to lessons"}
+              className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0 btn-tactile"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+          <div className="min-w-0 pr-2">
             <h2
               id="practice-lab-title"
               className="font-serif text-lg sm:text-xl font-semibold text-heading leading-snug truncate"
@@ -131,14 +145,16 @@ export function PracticeLabModal({
               {task.dayRange} · {task.durationMinutes} min
             </p>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="w-8 h-8 rounded-full bg-[#FFF1DF] flex items-center justify-center text-heading hover:bg-[#FFE4C4] transition shrink-0 btn-tactile"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
         <div className="p-6 space-y-5">
           {/* Mode switcher */}
@@ -416,18 +432,47 @@ export function PracticeLabModal({
                 <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
                   <strong>Tip:</strong> {result.improvementTip}
                 </div>
+
+                {inline && result.passed && (
+                  <div className="rounded-xl bg-[#FFF6DF] border border-[#F0CFA8] px-3.5 py-2.5 text-xs text-[#9A380A] flex items-center gap-2 font-medium">
+                    <Sparkles className="w-4 h-4 text-[#E65A0B] shrink-0" />
+                    <span>
+                      {lang === "my"
+                        ? "သင့်ဘေးက ပန်းပင်လေး ကြီးထွားပွင့်လန်းလာတာကို ကြည့်လိုက်ပါ!"
+                        : "Look beside you — your flower just grew and bloomed!"}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <button
                 onClick={onClose}
                 className="w-full py-3 rounded-full bg-action text-white font-semibold text-sm shadow-warm btn-tactile"
               >
-                {lang === "my" ? "ဆက်လုပ်ရန်" : "Done"}
+                {inline
+                  ? lang === "my"
+                    ? "သင်ခန်းစာစာရင်းသို့ ပြန်သွားရန်"
+                    : "Back to Lessons"
+                  : lang === "my"
+                  ? "ဆက်လုပ်ရန်"
+                  : "Done"}
               </button>
             </div>
           )}
         </div>
       </div>
+  );
+
+  if (inline) {
+    return cardContent;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#123955]/45 backdrop-blur-sm p-0 sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      {cardContent}
     </div>
   );
 }

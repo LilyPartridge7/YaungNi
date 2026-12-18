@@ -61,6 +61,7 @@ import {
 } from "@/lib/types";
 import { NiNiAvatar, NiNiPose } from "./NiNiAvatar";
 import { PracticeLabModal } from "./PracticeLabModal";
+import { FlowerBloomCard } from "./FlowerBloomCard";
 import { EmployerPostModal } from "./EmployerPostModal";
 import { AuthModal } from "./AuthModal";
 import { PostCreationModal } from "./PostCreationModal";
@@ -182,11 +183,8 @@ export function YaungNiApp() {
   const hydratedAccountRef = useRef<string | null>(null);
 
   const [welcomePose, setWelcomePose] = useState<NiNiPose>("wave");
-  const [gardenPreviewStep, setGardenPreviewStep] = useState<number | null>(
-    null
-  );
   const [waterRippleKey, setWaterRippleKey] = useState<number>(0);
-  const [growthReplayKey, setGrowthReplayKey] = useState<number>(0);
+  const [exploreTrackView, setExploreTrackView] = useState<string | null>(null);
 
   // Shared marketplace & community feeds (visible across Employer & Job Seeker accounts)
   const [jobs, setJobs] = useState<JobListing[]>(INITIAL_JOBS);
@@ -275,7 +273,6 @@ export function YaungNiApp() {
     setUserReactions(snap.userReactions);
     setScreeningLog(snap.screeningLog);
     setReportedJobIds(snap.reportedJobIds);
-    setGardenPreviewStep(null);
     hydratedAccountRef.current = currentUserId;
   }, [currentUserId, authUser]);
 
@@ -480,12 +477,6 @@ export function YaungNiApp() {
     ] ?? GROWTH_STAGES[0];
   const growthStage = lang === "my" ? currentStageMeta.my : currentStageMeta.en;
 
-  const displayedGardenStep =
-    gardenPreviewStep !== null ? gardenPreviewStep : completedFlagshipCount;
-  const displayedGardenStageMeta =
-    GROWTH_STAGES[Math.min(GROWTH_STAGES.length - 1, displayedGardenStep)] ??
-    GROWTH_STAGES[0];
-
   const nextTask = useMemo(() => {
     return (
       flagshipTasks.find((t) => !completedSkills.includes(t.skillId)) ??
@@ -551,7 +542,36 @@ export function YaungNiApp() {
     setShowPostCreationModal(false);
     setEditingPost(null);
     setShowEmployerModal(false);
+    setActiveTask(null);
+    if (tab === "explore") {
+      setExploreTrackView(null);
+    }
     setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const openTaskBesideFlower = (task: MicroTask) => {
+    setShowPostCreationModal(false);
+    setEditingPost(null);
+    setShowEmployerModal(false);
+    setProfileModalSection(null);
+    if (activeTab === "grow" && task.trackId === "track-online-shop") {
+      setActiveTask(task);
+    } else if (activeTab === "explore") {
+      if (exploreTrackView === null) {
+        setExploreTrackView(task.trackId);
+      }
+      setActiveTask(task);
+    } else if (task.trackId === "track-online-shop") {
+      setActiveTab("grow");
+      setActiveTask(task);
+    } else {
+      setExploreTrackView(task.trackId);
+      setActiveTab("explore");
+      setActiveTask(task);
+    }
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -640,7 +660,6 @@ export function YaungNiApp() {
         );
         return { ...prev, completedSkillIds: merged };
       });
-      setGardenPreviewStep(null);
       setWaterRippleKey((k) => k + 1);
       showToast(
         lang === "my"
@@ -686,7 +705,7 @@ export function YaungNiApp() {
   const handleOpenTaskBySkill = (skillId: SkillId) => {
     const task = CURATED_TASKS.find((t) => t.skillId === skillId);
     if (task) {
-      setActiveTask(task);
+      openTaskBesideFlower(task);
     }
   };
 
@@ -1579,7 +1598,7 @@ export function YaungNiApp() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTask(nextTask)}
+                  onClick={() => openTaskBesideFlower(nextTask)}
                   className="w-full py-3 rounded-2xl bg-action text-white text-xs sm:text-sm font-semibold shadow-warm hover:opacity-95 btn-tactile"
                 >
                   {lang === "my" ? "ဆက်လက်လေ့ကျင့်ရန်" : "Continue growing"}
@@ -1638,18 +1657,26 @@ export function YaungNiApp() {
           </div>
         )}
 
-        {/* ================= TAB 2: EXPLORE (12 Real Women's Skill Lessons) ================= */}
+        {/* ================= TAB 2: EXPLORE (Skill Courses + Dedicated Skills Page with Flower) ================= */}
         {activeTab === "explore" && (
           <ExploreTab
             lang={lang}
+            demoMode={demoMode}
+            isLowEndDevice={isLowEndDevice}
+            waterRippleKey={waterRippleKey}
             completedSkills={completedSkills}
             passport={passport}
-            onStartTask={(task) => setActiveTask(task)}
-            onOpenGarden={() => setActiveTab("grow")}
+            selectedTrackView={exploreTrackView}
+            activeTask={activeTask}
+            onSelectTrackView={setExploreTrackView}
+            onStartTask={openTaskBesideFlower}
+            onCloseTask={() => setActiveTask(null)}
+            onAssessmentComplete={handleAssessmentComplete}
+            onOpenGarden={() => navigateToTab("grow")}
           />
         )}
 
-        {/* ================= TAB 3: MY GARDEN (10_My_Garden.png 2-Column Layout) ================= */}
+        {/* ================= TAB 3: MY GARDEN (2-Column Side-by-Side: Flower + Learning Path / Active Lesson) ================= */}
         {activeTab === "grow" && (
           <div className="space-y-6 animate-view-enter">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -1659,213 +1686,132 @@ export function YaungNiApp() {
                 </h1>
                 <p className="text-sm text-[#6B5446] mt-1">
                   {lang === "my"
-                    ? "မိမိအားလပ်ချိန်အတိုင်း လေ့လာပါ။ သင်ခန်းစာတစ်ခုပြီးတိုင်း သင့်အပင်ကြီးထွားလာမည်။"
-                    : "Keep learning at your own pace. Each 15-minute activity helps your flagship skill plant grow."}
+                    ? "မိမိအားလပ်ချိန်အတိုင်း လေ့လာပါ။ သင်ခန်းစာတစ်ခုပြီးတိုင်း သင့်ဘေးရှိအပင် ကြီးထွားပွင့်လန်းလာမည်။"
+                    : "Keep learning at your own pace. Watch your flower bloom right beside the lesson as you complete each activity."}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setActiveTab("explore")}
+                onClick={() => {
+                  setActiveTask(null);
+                  setExploreTrackView("all");
+                  setActiveTab("explore");
+                }}
                 className="px-5 py-2.5 rounded-2xl bg-action text-white text-xs sm:text-sm font-semibold shadow-warm inline-flex items-center gap-2 hover:opacity-95 btn-tactile"
               >
                 <Sprout className="w-4 h-4" />
-                <span>{lang === "my" ? "သင်တန်းအားလုံးကြည့်ရန်" : "Explore all courses"}</span>
+                <span>{lang === "my" ? "Skill အားလုံးကြည့်ရန်" : "Explore all skills"}</span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left 3D Garden Card (10_My_Garden.png) */}
-              <section className="lg:col-span-6 rounded-3xl bg-white p-6 sm:p-7 border border-[#EFE2D2] shadow-card space-y-6">
-                <div className="rounded-2xl bg-[#FFF6DF] border border-[#F2E4C8] p-6 relative flex flex-col items-center justify-center">
-                  <span className="absolute top-4 left-4 text-xs font-semibold px-3 py-1 rounded-full bg-[#FFEBD6] text-[#B84309]">
-                    Online Shop Assistant
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGardenPreviewStep(null);
-                      setGrowthReplayKey((k) => k + 1);
-                    }}
-                    className="absolute top-4 right-4 px-2.5 py-1.5 rounded-full bg-white/90 hover:bg-white text-heading text-[11px] font-semibold shadow-sm inline-flex items-center gap-1 btn-tactile"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Replay</span>
-                  </button>
+              {/* Left 3D Flower Bloom Card (Sticky on desktop so flower stays in view while completing lesson!) */}
+              <div className="lg:col-span-6 lg:sticky lg:top-24">
+                <FlowerBloomCard
+                  badgeLabel="Online Shop Assistant"
+                  completedCount={completedFlagshipCount}
+                  totalSteps={FLAGSHIP_SKILL_IDS.length}
+                  lang={lang}
+                  isLowEndDevice={isLowEndDevice}
+                  waterRippleKey={waterRippleKey}
+                  nextTaskTitle={lang === "my" ? nextTask.titleMy : nextTask.title}
+                  completedMessageEn="Full Bloom reached! All 4 flagship skills are verified in your Skill Passport."
+                  completedMessageMy="အပင်အပြည့်အဝ ပွင့်လန်းသွားပါပြီ! အဓိက Skill ၄ ခုလုံးကို Skill Passport တွင် သိမ်းဆည်းပြီးပါပြီ။"
+                />
+              </div>
 
-                  {waterRippleKey > 0 && (
-                    <span
-                      key={waterRippleKey}
-                      className="pointer-events-none absolute inset-12 rounded-full border-2 border-[#E65A0B]/45 animate-water-ripple"
-                    />
-                  )}
-                  {isLowEndDevice ? (
-                    <img
-                      src={
-                        STATIC_GROWTH_IMAGES[
-                          Math.min(
-                            STATIC_GROWTH_IMAGES.length - 1,
-                            displayedGardenStep
-                          )
-                        ]
-                      }
-                      alt={`Plant at ${displayedGardenStageMeta.en}`}
-                      width={256}
-                      height={256}
-                      loading="lazy"
-                      className="w-64 h-64 object-contain"
-                    />
-                  ) : (
-                    <FlowerGrowthCanvas
-                      step={displayedGardenStep}
-                      totalSteps={FLAGSHIP_SKILL_IDS.length}
-                      replayTrigger={growthReplayKey}
-                      showHint
-                      className="w-full h-64 sm:h-72"
-                      ariaLabel={`3D plant at ${displayedGardenStageMeta.en}`}
-                    />
-                  )}
-                </div>
-
-                <div className="text-center space-y-1">
-                  <h2 className="font-serif text-2xl font-semibold text-heading">
-                    {lang === "my"
-                      ? displayedGardenStageMeta.my
-                      : `${displayedGardenStageMeta.en}!`}
-                  </h2>
-                  <p className="text-xs text-[#6B5446]">
-                    {completedFlagshipCount < FLAGSHIP_SKILL_IDS.length
-                      ? `Complete "${nextTask.title}" to grow your plant to the next stage.`
-                      : "Full Bloom reached! All 4 flagship skills are verified in your Skill Passport."}
-                  </p>
-                </div>
-
-                {/* Horizontal Connected Stepper Dots (Exact 10_My_Garden.png) */}
-                <div className="relative pt-2 pb-1 px-2">
-                  <div className="absolute top-[17px] left-6 right-6 h-[2px] bg-[#F0DFCE]" />
-                  <div
-                    className="absolute top-[17px] left-6 h-[2px] bg-[#E65A0B] transition-all duration-500"
-                    style={{
-                      width: `${
-                        (displayedGardenStep / (GROWTH_STAGES.length - 1)) * 88
-                      }%`,
-                    }}
+              {/* Right Column: Active Lesson Window (Inline beside flower!) OR Learning Path List */}
+              <div className="lg:col-span-6">
+                {activeTask ? (
+                  <PracticeLabModal
+                    key={activeTask.id}
+                    task={activeTask}
+                    lang={lang}
+                    demoMode={demoMode}
+                    inline
+                    onClose={() => setActiveTask(null)}
+                    onAssessmentComplete={handleAssessmentComplete}
                   />
-                  <div className="relative flex items-center justify-between">
-                    {GROWTH_STAGES.map((st) => {
-                      const reached = st.step <= displayedGardenStep;
-                      const active = st.step === displayedGardenStep;
-                      return (
-                        <button
-                          key={st.step}
-                          type="button"
-                          onClick={() =>
-                            setGardenPreviewStep(
-                              st.step === completedFlagshipCount
-                                ? null
-                                : st.step
-                            )
-                          }
-                          className="flex flex-col items-center gap-1.5 group"
-                        >
-                          <span
-                            className={`w-4 h-4 rounded-full border-2 transition ${
-                              reached
-                                ? "bg-[#E65A0B] border-[#E65A0B]"
-                                : "bg-[#F3E5D5] border-[#F3E5D5] group-hover:border-[#E68A4C]"
-                            } ${active ? "ring-4 ring-[#FFEBD6]" : ""}`}
-                          />
-                          <span
-                            className={`text-[11px] font-semibold ${
-                              active ? "text-[#C84B0E]" : "text-[#7A5E4B]"
+                ) : (
+                  <section className="rounded-3xl bg-white p-6 sm:p-7 border border-[#EFE2D2] shadow-card space-y-5">
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="font-serif text-2xl font-semibold text-heading">
+                        {lang === "my" ? "သင့်သင်ယူမှုလမ်းကြောင်း" : "Your learning path"}
+                      </h2>
+                      <span className="text-xs font-bold text-[#C84B0E] tabular">
+                        {completedFlagshipCount} / {FLAGSHIP_SKILL_IDS.length}{" "}
+                        activities
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {flagshipTasks.map((task) => {
+                        const done = completedSkills.includes(task.skillId);
+                        const isUpNext = !done && nextTask.id === task.id;
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            onClick={() => openTaskBesideFlower(task)}
+                            className={`w-full text-left rounded-2xl p-4 flex items-center justify-between gap-4 transition btn-tactile ${
+                              isUpNext
+                                ? "bg-[#FFF3E3] border border-[#F0CFA8]"
+                                : "bg-[#FFFDF9] hover:bg-[#FFF8EE] border border-transparent"
                             }`}
                           >
-                            {lang === "my" ? st.my : st.en}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                  done
+                                    ? "bg-[#FFEBD6] text-[#C84B0E]"
+                                    : "bg-[#FFF1DF] text-[#C84B0E]"
+                                }`}
+                              >
+                                {done ? (
+                                  <Check className="w-4 h-4 stroke-[2.5]" />
+                                ) : (
+                                  <BookOpen className="w-4 h-4" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-heading truncate">
+                                  {lang === "my" ? task.titleMy : task.title}
+                                </p>
+                                <p className="text-xs text-[#6B5446]">
+                                  {done
+                                    ? "Completed · Verified in Skill Passport"
+                                    : isUpNext
+                                    ? `Up next · ${task.durationMinutes} min`
+                                    : `${task.dayRange} · ${task.durationMinutes} min`}
+                                </p>
+                              </div>
+                            </div>
+                            <ArrowRight className="w-4 h-4 text-[#C84B0E] shrink-0" />
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              {/* Right Learning Path Card (10_My_Garden.png) */}
-              <section className="lg:col-span-6 rounded-3xl bg-white p-6 sm:p-7 border border-[#EFE2D2] shadow-card space-y-5">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="font-serif text-2xl font-semibold text-heading">
-                    {lang === "my" ? "သင့်သင်ယူမှုလမ်းကြောင်း" : "Your learning path"}
-                  </h2>
-                  <span className="text-xs font-bold text-[#C84B0E] tabular">
-                    {completedFlagshipCount} / {FLAGSHIP_SKILL_IDS.length}{" "}
-                    activities
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {flagshipTasks.map((task) => {
-                    const done = completedSkills.includes(task.skillId);
-                    const isUpNext = !done && nextTask.id === task.id;
-                    return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                       <button
-                        key={task.id}
                         type="button"
-                        onClick={() => setActiveTask(task)}
-                        className={`w-full text-left rounded-2xl p-4 flex items-center justify-between gap-4 transition btn-tactile ${
-                          isUpNext
-                            ? "bg-[#FFF3E3] border border-[#F0CFA8]"
-                            : "bg-[#FFFDF9] hover:bg-[#FFF8EE] border border-transparent"
-                        }`}
+                        onClick={() => openTaskBesideFlower(nextTask)}
+                        className="py-3 rounded-2xl bg-action text-white text-sm font-semibold shadow-warm hover:opacity-95 btn-tactile"
                       >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                              done
-                                ? "bg-[#FFEBD6] text-[#C84B0E]"
-                                : "bg-[#FFF1DF] text-[#C84B0E]"
-                            }`}
-                          >
-                            {done ? (
-                              <Check className="w-4 h-4 stroke-[2.5]" />
-                            ) : (
-                              <BookOpen className="w-4 h-4" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-heading truncate">
-                              {lang === "my" ? task.titleMy : task.title}
-                            </p>
-                            <p className="text-xs text-[#6B5446]">
-                              {done
-                                ? "Completed · Verified in Skill Passport"
-                                : isUpNext
-                                ? `Up next · ${task.durationMinutes} min`
-                                : `${task.dayRange} · ${task.durationMinutes} min`}
-                            </p>
-                          </div>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-[#C84B0E] shrink-0" />
+                        {lang === "my" ? "ဆက်လက်လေ့ကျင့်ရန်" : "Continue learning"}
                       </button>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTask(nextTask)}
-                    className="py-3 rounded-2xl bg-action text-white text-sm font-semibold shadow-warm hover:opacity-95 btn-tactile"
-                  >
-                    {lang === "my" ? "ဆက်လက်လေ့ကျင့်ရန်" : "Continue learning"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProfileModalSection("passport")}
-                    className="py-3 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
-                  >
-                    <BookMarked className="w-4 h-4" />
-                    <span>Skill Passport ({passport.length})</span>
-                  </button>
-                </div>
-              </section>
+                      <button
+                        type="button"
+                        onClick={() => setProfileModalSection("passport")}
+                        className="py-3 rounded-2xl bg-[#FFEBD6] text-[#B84309] text-sm font-semibold hover:bg-[#FFE0C2] transition btn-tactile inline-flex items-center justify-center gap-2"
+                      >
+                        <BookMarked className="w-4 h-4" />
+                        <span>Skill Passport ({passport.length})</span>
+                      </button>
+                    </div>
+                  </section>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1976,8 +1922,9 @@ export function YaungNiApp() {
       </nav>
 
       {/* ==================== MODALS ==================== */}
-      {activeTask && (
+      {activeTask && activeTab !== "grow" && activeTab !== "explore" && (
         <PracticeLabModal
+          key={activeTask.id}
           task={activeTask}
           lang={lang}
           demoMode={demoMode}

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 
-export function useDialogA11y(onClose: () => void) {
+export function useDialogA11y(onClose: () => void, enabled = true) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
+    if (!enabled) return;
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -19,5 +20,5 @@ export function useDialogA11y(onClose: () => void) {
       document.body.style.overflow = prevOverflow;
       prev?.focus();
     };
-  }, []);
+  }, [enabled]);
 }
